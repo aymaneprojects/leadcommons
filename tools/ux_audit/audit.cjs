@@ -9,7 +9,7 @@
  *
  * Usage:
  *   node tools/ux_audit/audit.cjs --base http://127.0.0.1:8170 --out /tmp/audit
- *        [--max-pages 80] [--max-controls 120] [--pages /,/companies]
+ *        [--max-pages 80] [--max-controls 120] [--pages /,/companies] [--locale fr-FR]
  * Writes <out>/report.json and <out>/report.md. Exit code 1 when problems are found.
  */
 "use strict";
@@ -28,6 +28,8 @@ const OUT = arg("out", "ux-audit");
 const MAX_PAGES = Number(arg("max-pages", 80));
 const MAX_CONTROLS = Number(arg("max-controls", 120));
 const START_PAGES = (arg("pages", "/") || "/").split(",");
+// The browser language: the app answers in French for fr-FR (Accept-Language).
+const LOCALE = arg("locale", "en-US");
 // /partials/ are HTML fragments loaded into drawers and dialogs: opened alone they have no
 // page script, so their controls are checked through the page that opens them instead.
 const SKIP_HREF = /^\/(static|api|partials)\/|\/logout$|\/u\/|\.(csv|ics|json)(\?|$)|^\/opt-out/;
@@ -137,7 +139,7 @@ function listControls(scopeSel) {
 // Each probe gets a fresh browser context: the app remembers UI state (collapsed groups, hidden
 // filters) in localStorage, which would otherwise leak from one click into the next probe.
 async function probe(browser, url, control, pre) {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: LOCALE });
   const page = await ctx.newPage();
   const errors = [];
   const responses = [];
@@ -219,7 +221,7 @@ async function probe(browser, url, control, pre) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, locale: LOCALE });
   const pages = await discover(ctx);
   console.log(`pages: ${pages.length}`);
   const results = [];

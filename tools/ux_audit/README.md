@@ -8,6 +8,8 @@ PEPITE_HOME=/tmp/lc-audit pepite serve --port 8170 &
 node tools/ux_audit/audit.cjs --base http://127.0.0.1:8170 --out /tmp/lc-audit/report
 ```
 
+Add `--locale fr-FR` to click through the French interface.
+
 It discovers pages from the app's own links (one per URL pattern, so detail pages are
 visited once), then for every control loads the page in a fresh browser context, clicks it
 and records the outcome:
