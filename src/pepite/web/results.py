@@ -17,6 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 from pepite.models import EmailStatus, Seniority, utcnow
 from pepite.store.tables import SavedSearchRow
+from pepite.web.i18n import L
 
 # ---------------------------------------------------------------- saved views
 
@@ -35,8 +36,8 @@ SYSTEM_VIEWS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("new", "Companies not saved yet", "tab=new"),
     ),
 }
-SYSTEM_LOCKED = "Built-in view. Duplicate it to get a copy you can rename, star or delete."
-SHARED_OFF = (
+SYSTEM_LOCKED = L("Built-in view. Duplicate it to get a copy you can rename, star or delete.")
+SHARED_OFF = L(
     "Pépite keeps your searches on this computer for one person, so there is no one to "
     "share them with. Copy the page address to pass a search on."
 )
@@ -73,6 +74,7 @@ def view_rows(kind: str, store: Any, current_qs: str, base: str) -> dict[str, An
     rows: list[dict[str, Any]] = []
     current = ""
     for key, name, query in SYSTEM_VIEWS.get(kind, ()):
+        name = L(name)
         active = _same_query(query, current_qs)
         if active and not current:
             current = name

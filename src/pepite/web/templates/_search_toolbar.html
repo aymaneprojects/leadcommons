@@ -25,7 +25,7 @@
           {% if v.starred %}<span class="vstar" title="Starred" aria-label="Starred">{{ ri("star", "sm") }}</span>{% endif %}
           <span class="chip plain vtag">{{ "System" if v.system else "Saved" }}</span>
           <details class="dd vrow-dd">
-            <summary class="btn ghost icon-only sm" aria-label="Actions for {{ v.name }}" title="Actions">{{ ri("ellipsis", "sm") }}</summary>
+            <summary class="btn ghost icon-only sm" aria-label="{{ ('Actions for ' ~ (v.name|fin))|msg }}" title="Actions">{{ ri("ellipsis", "sm") }}</summary>
             <div class="menu right vrow-menu">
               {% set hv = '{"kind": "' ~ s.kind ~ '", "next": "' ~ (current_url|replace('"', '')) ~ '"' %}
               <button type="submit" class="menu-item" form="viewact" formaction="/searches/{{ v.id }}/duplicate" data-view-act hx-post="/searches/{{ v.id }}/duplicate" hx-vals='{{ hv }}}' hx-swap="none" hx-push-url="false">{{ ri("copy-plus", "sm") }}<span>Duplicate</span></button>
@@ -63,7 +63,7 @@
       <details class="dd wf-dd">
         <summary class="btn" data-tip="Create workflow" aria-label="Create workflow">{{ ri("zap") }}<span class="wf-label">Create workflow</span>{{ ri("chevron-down", "sm") }}</summary>
         <div class="menu left">
-          <div class="menu-note">Run steps automatically when a {{ "company" if s.kind == "companies" else "person" }} matches.</div>
+          <div class="menu-note">{{ ("Run steps automatically when a " ~ ("company" if s.kind == "companies" else "person")|tr ~ " matches.")|msg }}</div>
           <a class="menu-item" href="{{ s.workflow_url }}">{{ ri("workflow", "sm") }}<span>From the current filters</span></a>
           <a class="menu-item" href="/workflows">{{ ri("list", "sm") }}<span>Your workflows</span></a>
         </div>

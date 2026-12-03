@@ -15,23 +15,24 @@ from fastapi.responses import HTMLResponse, Response
 from pepite import insights
 from pepite.models import Company, utcnow
 from pepite.web.deps import templates
+from pepite.web.i18n import L
 from pepite.web.pages import csrf
 
 router = APIRouter()
 
 __all__ = ["DEMO_REASON", "csrf", "refreshing_response", "router"]
 
-DEMO_REASON = (
+DEMO_REASON = L(
     "Disabled in the public demo. Install Pépite on your computer or server to refresh "
     "company insights."
 )
 TABS = (  # reference order; News and Website visitors are drawn disabled in the template
-    ("overview", "Overview"),
-    ("technologies", "Technologies"),
-    ("funding", "Funding"),
-    ("jobs", "Job postings"),
-    ("trends", "Employee trends"),
-    ("contact", "Contact"),
+    ("overview", L("Overview")),
+    ("technologies", L("Technologies")),
+    ("funding", L("Funding")),
+    ("jobs", L("Job postings")),
+    ("trends", L("Employee trends")),
+    ("contact", L("Contact")),
 )
 TAB_KEYS = {k for k, _ in TABS}
 MAX_JOB_ROWS = 100

@@ -8,7 +8,7 @@
   </div>
   {% if chart %}
   <figure class="ins-chart">
-    <svg viewBox="0 0 {{ chart.w }} {{ chart.h }}" role="img" aria-label="Employee count over time, from {{ chart.points[0].date }} to {{ chart.points[-1].date }}">
+    <svg viewBox="0 0 {{ chart.w }} {{ chart.h }}" role="img" aria-label="{{ ('Employee count over time, from ' ~ chart.points[0].date ~ ' to ' ~ chart.points[-1].date)|msg }}">
       <line class="axis" x1="{{ chart.left }}" y1="{{ chart.bottom }}" x2="{{ chart.right }}" y2="{{ chart.bottom }}"/>
       <text class="tick" x="{{ chart.left - 8 }}" y="{{ chart.top + 4 }}" text-anchor="end">{{ fmt_int(chart.hi) }}</text>
       <text class="tick" x="{{ chart.left - 8 }}" y="{{ chart.bottom }}" text-anchor="end">{{ fmt_int(chart.lo) }}</text>

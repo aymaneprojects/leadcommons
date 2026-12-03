@@ -10,7 +10,7 @@
     <p><span class="mono">{{ fmt_int(members|length) }}</span> record{{ "s" if members|length != 1 }} · created {{ fmt_date(info.created_at) }}</p>
   </div>
   <div class="actions">
-    <a class="btn" href="/{{ info.kind }}">{{ icon("plus") }} Add {{ info.kind }}</a>
+    <a class="btn" href="/{{ info.kind }}">{{ icon("plus") }} {{ ('Add ' ~ info.kind)|tr }}</a>
     <a class="btn primary" href="/lists/{{ info.id }}/export.csv">{{ icon("download") }} Export CSV</a>
   </div>
 </div>
@@ -34,7 +34,7 @@
   <tbody>
   {% for m in members %}
     <tr>
-      <td class="cb"><input type="checkbox" class="rowcb" name="ids" value="{{ m.id }}" form="bulk" aria-label="Select {{ m.full_name if info.kind == 'people' else m.name }}"></td>
+      <td class="cb"><input type="checkbox" class="rowcb" name="ids" value="{{ m.id }}" form="bulk" aria-label="{{ ('Select ' ~ (m.full_name if info.kind == 'people' else m.name))|msg }}"></td>
       {% if info.kind == "people" %}
         {% set e = emails.get(m.id) %}
         <td><a class="co-name" href="/people/{{ m.id }}">{{ m.full_name }}</a></td>
@@ -47,7 +47,7 @@
         <td>{{ m.industry_label or m.industry or "" }}</td>
         <td class="mono">{{ m.size_range or "" }}</td>
       {% endif %}
-      <td><div class="cell-actions"><button class="btn sm ghost btn-danger" type="submit" form="rm-{{ m.id }}" aria-label="Remove {{ m.full_name if info.kind == 'people' else m.name }} from this list" title="Remove from list">{{ icon("trash-2", "sm") }}</button></div></td>
+      <td><div class="cell-actions"><button class="btn sm ghost btn-danger" type="submit" form="rm-{{ m.id }}" aria-label="{{ ('Remove ' ~ (m.full_name if info.kind == 'people' else m.name) ~ ' from this list')|msg }}" title="Remove from list">{{ icon("trash-2", "sm") }}</button></div></td>
     </tr>
   {% endfor %}
   </tbody>
@@ -57,7 +57,7 @@
 {% else %}
 <div class="empty-state">
   <h2>No records yet</h2>
-  <p>No saved {{ info.kind }} in this list. Add some to get started.</p>
+  <p>{{ ('No saved ' ~ info.kind ~ ' in this list.')|tr }} Add some to get started.</p>
   <div class="empty-cards">
     {% if info.kind == "people" %}
     <a class="opt-card" href="/people"><span class="ic">{{ icon("users", "lg") }}</span><b>Find people</b><span class="muted">Browse the people you have found and save them here.</span></a>

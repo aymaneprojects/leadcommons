@@ -13,7 +13,7 @@
 <div class="sf-combo{% if exclude %} excl{% endif %}" data-combo data-field="{{ field }}"{% if suggest %} data-suggest="{{ suggest }}{{ field }}"{% endif %}>
   {% if label %}<label class="flabel" for="{{ id }}">{{ label }}</label>{% endif %}
   <div class="sf-combo-box">
-    {% for ch in chips %}<span class="tag" data-chip><input type="hidden" name="{{ ch.name }}" value="{{ ch.value }}"><span class="tt">{{ ch.text }}{% if ch.hint %} <small>{{ ch.hint }}</small>{% endif %}</span><a class="tx" data-chip-remove href="{{ ch.url }}" aria-label="Remove {{ ch.text }}">{{ ic("x", "sm") }}</a></span>{% endfor %}
+    {% for ch in chips %}<span class="tag" data-chip><input type="hidden" name="{{ ch.name }}" value="{{ ch.value }}"><span class="tt">{{ ch.text }}{% if ch.hint %} <small>{{ ch.hint }}</small>{% endif %}</span><a class="tx" data-chip-remove href="{{ ch.url }}" aria-label="{{ ('Remove ' ~ (ch.text|fin))|msg }}">{{ ic("x", "sm") }}</a></span>{% endfor %}
     <input id="{{ id }}" type="text" class="sf-combo-input" name="{{ field }}_add" placeholder="{{ placeholder if not chips else '' }}" data-placeholder="{{ placeholder }}" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}-list"{% if not label %} aria-label="{{ placeholder }}"{% endif %}>
     <button type="button" class="sf-combo-clear" data-combo-clear aria-label="Clear all values"{% if not chips %} hidden{% endif %}>{{ ic("x", "sm") }}</button>
     {% if suggest %}<span class="sf-combo-caret" aria-hidden="true">{{ ic("chevron-down", "sm") }}</span>{% endif %}
@@ -69,7 +69,7 @@
     {% for x in s.personas %}
     <div class="sf-persona">
       <label class="opt"><input type="checkbox" name="persona" value="{{ x.id }}" {% if x.id in p.persona %}checked{% endif %}><span class="ol">{{ x.name }}<small>{{ x.summary }}</small></span></label>
-      <button type="submit" class="btn ghost icon-only sm" formmethod="post" formaction="/personas/{{ x.id }}/delete" hx-post="/personas/{{ x.id }}/delete" hx-swap="none" hx-push-url="false" name="next" value="{{ current_url }}" title="Delete this persona" aria-label="Delete persona {{ x.name }}">{{ ic("trash-2", "sm") }}</button>
+      <button type="submit" class="btn ghost icon-only sm" formmethod="post" formaction="/personas/{{ x.id }}/delete" hx-post="/personas/{{ x.id }}/delete" hx-swap="none" hx-push-url="false" name="next" value="{{ current_url }}" title="Delete this persona" aria-label="{{ ('Delete persona ' ~ x.name)|msg }}">{{ ic("trash-2", "sm") }}</button>
     </div>
     {% endfor %}
   </div>
@@ -184,18 +184,18 @@
 {% set st = g.state %}
 <div class="fgroup sf-g{% if st.count %} active{% endif %}" data-fgroup="{{ g.key }}" data-fcol="{{ g.col }}" data-count="{{ st.count }}" data-default-pin="{{ 1 if g.pinned else 0 }}" data-label="{{ g.label|lower }}">
   <details class="sf-d" data-keep-open="{{ mode }}-g-{{ g.key }}"{% if mode == "modal" and st.count %} open{% endif %}>
-    <summary title="Show or hide the {{ g.label|lower }} filter">
-      {% if mode == "modal" and g.panel %}<span class="sf-drag" data-drag="{{ g.key }}" role="button" tabindex="0" aria-label="Move {{ g.label }} up or down" title="Drag to reorder, or use the arrow keys">{{ fic("grip-vertical", "sm") }}</span>{% endif %}
+    <summary title="{{ ('Show or hide the ' ~ (g.label|fin|lower) ~ ' filter')|msg }}">
+      {% if mode == "modal" and g.panel %}<span class="sf-drag" data-drag="{{ g.key }}" role="button" tabindex="0" aria-label="{{ ('Move ' ~ (g.label|fin) ~ ' up or down')|msg }}" title="Drag to reorder, or use the arrow keys">{{ fic("grip-vertical", "sm") }}</span>{% endif %}
       <span class="sf-dot" aria-hidden="true"></span>
       <span class="gi">{{ ic(g.icon) }}</span><span class="gl">{{ g.label }}</span>
-      {% if st.count %}<span class="gbadge">{{ st.count }}{% if mode == "panel" %}<a class="gx" href="{{ st.clear_url }}" {{ hxf(st.clear_url) }} title="Clear {{ g.label }}" aria-label="Clear {{ g.label }}">{{ ic("x", "sm") }}</a>{% endif %}</span>{% endif %}
-      {% if mode == "modal" and g.panel %}<button type="button" class="pin" data-pin="{{ g.key }}" aria-pressed="false" title="Pin to the side panel" aria-label="Pin {{ g.label }}">{{ ic("pin", "sm") }}</button>{% endif %}
+      {% if st.count %}<span class="gbadge">{{ st.count }}{% if mode == "panel" %}<a class="gx" href="{{ st.clear_url }}" {{ hxf(st.clear_url) }} title="{{ ('Clear ' ~ (g.label|fin))|msg }}" aria-label="{{ ('Clear ' ~ (g.label|fin))|msg }}">{{ ic("x", "sm") }}</a>{% endif %}</span>{% endif %}
+      {% if mode == "modal" and g.panel %}<button type="button" class="pin" data-pin="{{ g.key }}" aria-pressed="false" title="Pin to the side panel" aria-label="{{ ('Pin ' ~ (g.label|fin))|msg }}">{{ ic("pin", "sm") }}</button>{% endif %}
       <span class="caret">{{ ic("chevron-down", "sm") }}</span>
     </summary>
     <div class="gbody">{{ fbody(g.key, s, mode) }}</div>
   </details>
   {% if mode == "panel" and st.chips %}
-  <div class="gchips">{% for ch in st.chips %}<div class="gchip-row"><span class="gchip-title">{{ ch.title }}:</span>{% for v in ch.vals %}<a class="fchip{% if ch.exclude %} excl{% endif %}" href="{{ v.url }}" {{ hxf(v.url) }} title="Remove {{ v.text }}" aria-label="Remove {{ ch.title }} {{ v.text }}"><span>{{ v.text }}</span>{{ ic("x", "sm") }}</a>{% endfor %}</div>{% endfor %}</div>
+  <div class="gchips">{% for ch in st.chips %}<div class="gchip-row"><span class="gchip-title">{{ ch.title }}:</span>{% for v in ch.vals %}<a class="fchip{% if ch.exclude %} excl{% endif %}" href="{{ v.url }}" {{ hxf(v.url) }} title="{{ ('Remove ' ~ (v.text|fin))|msg }}" aria-label="{{ ('Remove ' ~ (ch.title|fin) ~ ' ' ~ (v.text|fin))|msg }}"><span>{{ v.text }}</span>{{ ic("x", "sm") }}</a>{% endfor %}</div>{% endfor %}</div>
   {% endif %}
 </div>
 {%- endmacro %}

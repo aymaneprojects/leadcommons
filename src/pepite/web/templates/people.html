@@ -31,7 +31,7 @@
             {% set e = emails.get(x.id) %}
             {% set co = companies.get(x.company_id) if x.company_id else none %}
             <tr data-id="{{ x.id }}">
-              <td class="cb"><input type="checkbox" class="rowcb" name="ids" value="{{ x.id }}" form="bulk" aria-label="Select {{ x.full_name }}"></td>
+              <td class="cb"><input type="checkbox" class="rowcb" name="ids" value="{{ x.id }}" form="bulk" aria-label="{{ ('Select ' ~ x.full_name)|msg }}"></td>
               {% for col in s.columns %}
               <td data-col="{{ col.key }}"{% if not col.default %} hidden{% endif %}>
                 {%- if col.key == "name" -%}

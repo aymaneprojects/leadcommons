@@ -8,19 +8,19 @@
 {% macro row_actions(kind, rid, name, cid, phone, demo, has_domain=True, has_email=False) -%}
 <span class="ract-in">
   {% if kind == "people" %}
-  <a class="btn ghost icon-only sm" href="/partials/email-compose?person_id={{ rid }}" data-dlg title="Write an email" aria-label="Write an email to {{ name }}">{{ ic("mail", "sm") }}</a>
-  <a class="btn ghost icon-only sm" href="/partials/sequence-picker?ids={{ rid }}" data-dlg title="Add to a sequence" aria-label="Add {{ name }} to a sequence">{{ ic("send", "sm") }}</a>
+  <a class="btn ghost icon-only sm" href="/partials/email-compose?person_id={{ rid }}" data-dlg title="Write an email" aria-label="{{ ('Write an email to ' ~ name)|msg }}">{{ ic("mail", "sm") }}</a>
+  <a class="btn ghost icon-only sm" href="/partials/sequence-picker?ids={{ rid }}" data-dlg title="Add to a sequence" aria-label="{{ ('Add ' ~ name ~ ' to a sequence')|msg }}">{{ ic("send", "sm") }}</a>
   {% else %}
   {% if demo or not has_domain %}{# disabled buttons get no hover in some browsers: the tip sits on a wrapper #}
-  <span class="tipwrap inline" data-tip="{{ demo_reason if demo else 'No known domain, so there is no website to read.' }}" tabindex="0"><button class="btn ghost icon-only sm" type="submit" disabled aria-label="Find people at {{ name }} (not available: {{ 'public demo' if demo else 'no known domain' }})">{{ ic("user-search", "sm") }}</button></span>
+  <span class="tipwrap inline" data-tip="{{ demo_reason if demo else 'No known domain, so there is no website to read.' }}" tabindex="0"><button class="btn ghost icon-only sm" type="submit" disabled aria-label="{{ ('Find people at ' ~ name ~ ' (not available: ' ~ (('public demo' if demo else 'no known domain')|tr) ~ ')')|msg }}">{{ ic("user-search", "sm") }}</button></span>
   {% else %}
-  <button class="btn ghost icon-only sm" type="submit" formmethod="post" formaction="/companies/{{ rid }}/find-people" hx-post="/companies/{{ rid }}/find-people" hx-swap="none" hx-push-url="false" title="Find people at this company" aria-label="Find people at {{ name }}">{{ ic("user-search", "sm") }}</button>
+  <button class="btn ghost icon-only sm" type="submit" formmethod="post" formaction="/companies/{{ rid }}/find-people" hx-post="/companies/{{ rid }}/find-people" hx-swap="none" hx-push-url="false" title="Find people at this company" aria-label="{{ ('Find people at ' ~ name)|msg }}">{{ ic("user-search", "sm") }}</button>
   {% endif %}
-  <a class="btn ghost icon-only sm" href="/partials/task-new?company_id={{ rid }}" data-dlg title="Create a task" aria-label="Create a task for {{ name }}">{{ ic("square-check-big", "sm") }}</a>
+  <a class="btn ghost icon-only sm" href="/partials/task-new?company_id={{ rid }}" data-dlg title="Create a task" aria-label="{{ ('Create a task for ' ~ name)|msg }}">{{ ic("square-check-big", "sm") }}</a>
   {% endif %}
-  <button class="btn ghost icon-only sm" type="button" data-row-save title="Save to list" aria-label="Save {{ name }} to a list">{{ ic("list-plus", "sm") }}</button>
+  <button class="btn ghost icon-only sm" type="button" data-row-save title="Save to list" aria-label="{{ ('Save ' ~ name ~ ' to a list')|msg }}">{{ ic("list-plus", "sm") }}</button>
   <details class="dd ract-dd">
-    <summary class="btn ghost icon-only sm" aria-label="More actions for {{ name }}" title="More actions">{{ ic("ellipsis", "sm") }}</summary>
+    <summary class="btn ghost icon-only sm" aria-label="{{ ('More actions for ' ~ name)|msg }}" title="More actions">{{ ic("ellipsis", "sm") }}</summary>
     <div class="menu right ract-menu">
       {% set q = ("person_id=" ~ rid ~ ("&company_id=" ~ cid if cid else "")) if kind == "people" else ("company_id=" ~ rid) %}
       {% if kind == "people" %}<a class="menu-item" href="/people/{{ rid }}">{{ ic("maximize-2", "sm") }}<span>Open full profile</span></a>{% endif %}

@@ -33,6 +33,7 @@ from pepite.store.personas import clean_filters, personas_for
 from pepite.web import i18n, results
 from pepite.web import search_filters as sf
 from pepite.web.deps import get_jobs, get_search, get_store, templates
+from pepite.web.i18n import L
 from pepite.web.search_filters import (
     COUNTRIES,
     DEFAULT_PER,
@@ -402,7 +403,7 @@ def is_demo(request: Request) -> bool:
     return request.app.state.settings.mode == "demo"
 
 
-DEMO_REASON = "Turned off in the public demo. Install Pépite to use it on your own data."
+DEMO_REASON = L("Turned off in the public demo. Install Pépite to use it on your own data.")
 # Template helpers of the results screens (toolbar, selection bar, save window, profiles).
 templates.env.globals["demo_reason"] = DEMO_REASON
 # Set by the desktop app (Electron) when it starts the backend: pages then behave like an app.
@@ -850,43 +851,47 @@ def run_people(
 # ---------------------------------------------------------------- search screens: shared state
 
 COMPANY_COLUMNS: tuple[dict[str, Any], ...] = (
-    {"key": "name", "label": "Company", "locked": True, "default": True},
-    {"key": "domain", "label": "Domain"},
-    {"key": "location", "label": "Location", "default": True},
-    {"key": "industry", "label": "Industry", "default": True},
-    {"key": "size", "label": "Employees", "default": True},
-    {"key": "sources", "label": "Source", "default": True},
-    {"key": "phone", "label": "Phone"},
-    {"key": "country", "label": "Country"},
-    {"key": "city", "label": "City"},
-    {"key": "region", "label": "Region"},
-    {"key": "legal_name", "label": "Legal name"},
-    {"key": "founded", "label": "Founded"},
-    {"key": "lei", "label": "LEI"},
-    {"key": "wikidata", "label": "Wikidata"},
+    {"key": "name", "label": L("Company"), "locked": True, "default": True},
+    {"key": "domain", "label": L("Domain")},
+    {"key": "location", "label": L("Location"), "default": True},
+    {"key": "industry", "label": L("Industry"), "default": True},
+    {"key": "size", "label": L("Employees"), "default": True},
+    {"key": "sources", "label": L("Source"), "default": True},
+    {"key": "phone", "label": L("Phone")},
+    {"key": "country", "label": L("Country")},
+    {"key": "city", "label": L("City")},
+    {"key": "region", "label": L("Region")},
+    {"key": "legal_name", "label": L("Legal name")},
+    {"key": "founded", "label": L("Founded")},
+    {"key": "lei", "label": L("LEI")},
+    {"key": "wikidata", "label": L("Wikidata")},
 )
 PEOPLE_COLUMNS: tuple[dict[str, Any], ...] = (
-    {"key": "name", "label": "Name", "locked": True, "default": True},
-    {"key": "title", "label": "Job title", "default": True},
-    {"key": "company", "label": "Company", "default": True},
-    {"key": "email", "label": "Email", "default": True},
-    {"key": "phone", "label": "Phone", "default": True},
-    {"key": "source", "label": "Source", "default": True},
-    {"key": "seniority", "label": "Seniority"},
-    {"key": "department", "label": "Department"},
-    {"key": "domain", "label": "Company domain"},
-    {"key": "location", "label": "Location"},
-    {"key": "industry", "label": "Industry"},
-    {"key": "size", "label": "Employees"},
-    {"key": "status", "label": "Email status"},
-    {"key": "last_seen", "label": "Last seen"},
+    {"key": "name", "label": L("Name"), "locked": True, "default": True},
+    {"key": "title", "label": L("Job title"), "default": True},
+    {"key": "company", "label": L("Company"), "default": True},
+    {"key": "email", "label": L("Email"), "default": True},
+    {"key": "phone", "label": L("Phone"), "default": True},
+    {"key": "source", "label": L("Source"), "default": True},
+    {"key": "seniority", "label": L("Seniority")},
+    {"key": "department", "label": L("Department")},
+    {"key": "domain", "label": L("Company domain")},
+    {"key": "location", "label": L("Location")},
+    {"key": "industry", "label": L("Industry")},
+    {"key": "size", "label": L("Employees")},
+    {"key": "status", "label": L("Email status")},
+    {"key": "last_seen", "label": L("Last seen")},
 )
 SORTS = {
-    "companies": (("relevance", "Relevance"), ("name", "Name A to Z"), ("size", "Size, largest")),
+    "companies": (
+        ("relevance", L("Relevance")),
+        ("name", L("Name A to Z")),
+        ("size", L("Size, largest")),
+    ),
     "people": (
-        ("relevance", "Recently found"),
-        ("name", "Name A to Z"),
-        ("company", "Company A to Z"),
+        ("relevance", L("Recently found")),
+        ("name", L("Name A to Z")),
+        ("company", L("Company A to Z")),
     ),
 }
 
@@ -919,7 +924,7 @@ def search_ui(
         "columns": COMPANY_COLUMNS if kind == "companies" else PEOPLE_COLUMNS,
         "sorts": SORTS[kind],
         "views": views,
-        "current_view": current_view or "Default view",
+        "current_view": current_view or L("Default view"),
         "page_sizes": PAGE_SIZES,
     }
 
@@ -1254,17 +1259,23 @@ def people(
 def score_summary(best: Any) -> dict[str, Any]:
     """Our email confidence as a score block: number, label and a short breakdown."""
     if best is None:
-        return {"value": None, "label": "No score", "tone": "plain", "rows": []}
+        return {"value": None, "label": L("No score"), "tone": "plain", "rows": []}
     value = int(best.confidence or 0)
     label, tone = (
-        ("Strong", "ok") if value >= 80 else ("Fair", "amber") if value >= 50 else ("Low", "red")
+        (L("Strong"), "ok")
+        if value >= 80
+        else (L("Fair"), "amber")
+        if value >= 50
+        else (L("Low"), "red")
     )
-    rows = [("Verification status", _status_label(best.status))]
+    rows = [(L("Verification status"), _status_label(best.status))]
     if best.pattern:
-        rows.append(("Address pattern", best.pattern))
-    rows.extend((k.replace("_", " ").capitalize(), str(v)) for k, v in (best.checks or {}).items())
+        rows.append((L("Address pattern"), best.pattern))
+    rows.extend(
+        (L(k.replace("_", " ").capitalize()), str(v)) for k, v in (best.checks or {}).items()
+    )
     if best.checked_at:
-        rows.append(("Last checked", _fmt_date(best.checked_at)))
+        rows.append((L("Last checked"), _fmt_date(best.checked_at)))
     return {"value": value, "label": label, "tone": tone, "rows": rows}
 
 
@@ -1272,28 +1283,32 @@ def completeness(checks: list[tuple[str, bool]]) -> dict[str, Any]:
     """Share of filled-in fields as a score block: number, label, tone and one row per field."""
     value = round(100 * sum(1 for _, ok in checks if ok) / len(checks)) if checks else 0
     label, tone = (
-        ("Strong", "ok") if value >= 80 else ("Fair", "amber") if value >= 50 else ("Low", "red")
+        (L("Strong"), "ok")
+        if value >= 80
+        else (L("Fair"), "amber")
+        if value >= 50
+        else (L("Low"), "red")
     )
     return {
         "value": value,
         "label": label,
         "tone": tone,
-        "rows": [(name, "Yes" if ok else "Missing") for name, ok in checks],
+        "rows": [(L(name), L("Yes" if ok else "Missing")) for name, ok in checks],
     }
 
 
 def profile_score(person: Person, best: Any, company: Company | None) -> dict[str, Any]:
     return completeness(
         [
-            ("Name", bool(person.full_name)),
-            ("Job title", bool(person.title)),
-            ("Seniority", bool(person.seniority)),
-            ("Department", bool(person.department)),
-            ("Email found", best is not None),
-            ("Email verified", best is not None and best.status == EmailStatus.VALID),
-            ("Company record", company is not None),
-            ("Company domain", bool(person.company_domain)),
-            ("Source link", bool(person.source_urls)),
+            (L("Name"), bool(person.full_name)),
+            (L("Job title"), bool(person.title)),
+            (L("Seniority"), bool(person.seniority)),
+            (L("Department"), bool(person.department)),
+            (L("Email found"), best is not None),
+            (L("Email verified"), best is not None and best.status == EmailStatus.VALID),
+            (L("Company record"), company is not None),
+            (L("Company domain"), bool(person.company_domain)),
+            (L("Source link"), bool(person.source_urls)),
         ]
     )
 
@@ -1301,15 +1316,15 @@ def profile_score(person: Person, best: Any, company: Company | None) -> dict[st
 def company_score(company: Company, people: list[Person], ins: Any) -> dict[str, Any]:
     return completeness(
         [
-            ("Domain", bool(company.domain)),
-            ("Country", bool(company.country)),
-            ("City", bool(company.city)),
-            ("Industry", bool(company.industry or company.industry_label)),
-            ("Employees", bool(company.size_range)),
-            ("Founded year", bool(company.founded_year)),
-            ("Registry id (LEI or Wikidata)", bool(company.registry_ids)),
-            ("People found", bool(people)),
-            ("Insights refreshed", ins is not None),
+            (L("Domain"), bool(company.domain)),
+            (L("Country"), bool(company.country)),
+            (L("City"), bool(company.city)),
+            (L("Industry"), bool(company.industry or company.industry_label)),
+            (L("Employees"), bool(company.size_range)),
+            (L("Founded year"), bool(company.founded_year)),
+            (L("Registry id (LEI or Wikidata)"), bool(company.registry_ids)),
+            (L("People found"), bool(people)),
+            (L("Insights refreshed"), ins is not None),
         ]
     )
 
