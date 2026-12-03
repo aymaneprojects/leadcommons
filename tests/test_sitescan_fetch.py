@@ -108,6 +108,26 @@ async def test_page_budget_is_respected(router):
 
 
 @pytest.mark.asyncio
+async def test_guessed_paths_are_skipped_when_the_home_links_a_legal_notice(router):
+    # The linked notice has no number: guessing /mentions, /informations-legales... is wasted
+    # requests (the trial measured 7 per domain, 2 of them useful).
+    mount(router, "acme.fr", {"/": html(HOME), "/mentions-legales": html(CONTACT)})
+    await scan(router, "acme.fr")
+    paths = {c.request.url.path for c in router.calls}
+    assert "/mentions-legales" in paths and "/mentions" not in paths
+    assert "/informations-legales" not in paths
+
+
+@pytest.mark.asyncio
+async def test_guessed_paths_are_tried_when_the_home_links_nothing(router):
+    mount(
+        router, "acme.fr", {"/": html("<html><body>Hello</body></html>"), "/mentions": html(LEGAL)}
+    )
+    finding = await scan(router, "acme.fr")
+    assert [i.number for i in finding.ids] == ["552081317"]
+
+
+@pytest.mark.asyncio
 async def test_robots_disallow_for_our_agent(router):
     mount(
         router,
@@ -369,7 +389,9 @@ async def test_scan_many_survives_a_crashing_scan(router, tmp_path, monkeypatch)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("address", ["127.0.0.1", "10.0.0.8", "169.254.169.254", "::1", "fd00::1"])
+@pytest.mark.parametrize(
+    "address", ["127.0.0.1", "10.0.0.8", "169.254.169.254", "::1", "fd00::1", "homepage"]
+)
 async def test_a_host_on_a_private_address_is_never_requested(router, monkeypatch, address):
     async def resolve(host: str) -> list[str]:
         return ["93.184.216.34", address] if host == "www.acme.fr" else [address]
