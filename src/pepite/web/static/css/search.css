@@ -804,3 +804,8 @@ html:not(.js) .score-sel { display: none; }
 .cinfo-head h2 { margin: 0; }
 .cinfo-fold .icon { transition: transform .15s; }
 .cinfo.folded .cinfo-fold .icon { transform: rotate(180deg); }
+
+/* 1280-1400 px laptops: the search box gives up room so the toolbar stays on screen */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .sbar .grow { min-width: 80px; }
+}
