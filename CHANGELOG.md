@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-03)
+
+- **French interface.** Pépite follows your browser's language, or the choice in Settings >
+  Account. The README and the getting-started guide are in French too
+  ([README.fr.md](README.fr.md)). Company and people data are never translated.
+- **Installs tested on every system.** Each change to the installers runs the one-line install on
+  Windows, macOS and Linux, plus the Docker setups (local, and the server stack with Postgres,
+  HTTPS and a login). `PEPITE_SKIP_PACK=1` skips the data download at install time.
+- **Mailboxes.** Sending and reply checking are tested against real SMTP and IMAP servers (plain,
+  STARTTLS, SSL). Clearer errors when a connection fails (wrong security setting for the port,
+  untrusted certificate, unknown host), ports follow the security setting, and the username
+  defaults to the sender address. Step-by-step setup for Gmail, Outlook and other providers in
+  docs/engage.md.
+- **Servers.** `PEPITE_LOCALE` in `.env` picks the country downloaded on first start. The local
+  Docker setup keeps its data in a named volume (the `./data` folder failed on Linux).
+- **Releases** are published from GitHub Actions (Release workflow, version number as input):
+  tag, notes from this file, Python package, Docker image and desktop installers.
+- Fixes: a company saved from an older pack no longer gives a 404 after an update; Save, Find
+  people and Do not contact on a full company or person page reload the page instead of nesting
+  it; the public demo no longer polls the jobs counter; input errors show without the Python
+  exception name; the one-line installers no longer pick v0.1.0 (published under the old name).
 - LeadCommons is now **Pépite** (`pepite` command, `PEPITE_*` settings), with a new logo. Existing
   installs keep their data: `~/.leadcommons`, `leadcommons.db` and `LEADCOMMONS_*` settings are
   still read.
@@ -19,7 +40,7 @@
   (a local DuckDB database). On 12 million companies the results page answers in under 0.7 s
   (p95) on a laptop-sized memory budget, instead of 3.7 s.
 
-## 0.1.1 (2026-11-15)
+## 0.1.1 (2026-11-15, not published; included in 0.2.0)
 
 - Desktop app, built like the big desktop apps: an Electron shell (own window, real menu bar in
   English or French, splash screen, native "Save as" for exports, system notifications when
