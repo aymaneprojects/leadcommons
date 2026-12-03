@@ -18,7 +18,7 @@
         <div class="cx-name">
           <h2>{{ c.name }}
             {% if drawer %}<a class="btn ghost icon-only sm" href="/companies/{{ c.id }}" title="Open the company page" aria-label="Open the company page">{{ ri("building-2", "sm") }}</a>{% endif %}
-            {% if c.domain %}<a class="btn ghost icon-only sm" href="https://{{ c.domain }}" target="_blank" rel="noopener noreferrer" title="{{ c.domain }}" aria-label="Open {{ c.domain }}">{{ ri("link", "sm") }}</a>{% endif %}
+            {% if c.domain %}<a class="btn ghost icon-only sm" href="https://{{ c.domain }}" target="_blank" rel="noopener noreferrer" title="{{ c.domain }}" aria-label="{{ ('Open ' ~ c.domain)|msg }}">{{ ri("link", "sm") }}</a>{% endif %}
           </h2>
           <p class="muted">{{ c.industry_label or c.industry or "Industry unknown" }} · {% if c.city %}{{ c.city }}, {% endif %}{{ country_name(c.country) or "Location unknown" }}{% if phone %} · <a class="mono" href="{{ tel or '#' }}">{{ phone }}</a>{% endif %}</p>
         </div>

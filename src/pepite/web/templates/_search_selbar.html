@@ -5,7 +5,7 @@
    another feature's dialog for the selection. A disabled action sits in a .tipwrap so its
    reason shows on hover in every browser, and is also linked with aria-describedby. #}
 {% set noun = "companies" if s.kind == "companies" else "people" %}
-<div class="bulk selbar" role="region" aria-label="Actions for the selected {{ noun }}">
+<div class="bulk selbar" role="region" aria-label="{{ ('Actions for the selected ' ~ (noun|tr))|msg }}">
   <button type="button" class="btn ghost clearsel" data-clear-selection title="Clear the selection"><span>Clear </span><span class="count">0 selected</span></button>
   <button type="button" class="btn primary sel-save" data-open-dialog="save-dialog" data-tip="Save, look up details, add to a list or sequence">{{ ri("plus") }}<span>Save</span></button>
   {% if s.kind == "people" %}
@@ -66,7 +66,7 @@
       {% endif %}
       {% if s.demo %}<span class="sr-only" id="sel-demo-why">{{ demo_reason }}</span>{% endif %}
       <div class="menu-sep"></div>
-      <button type="submit" form="bulk" formaction="/bulk/suppress" class="menu-item danger" hx-post="/bulk/suppress" hx-include="#bulk" hx-swap="none" hx-push-url="false" hx-confirm="Add the selected {{ noun }} to your do-not-contact list? They will never be exported or contacted.">{{ ri("ban", "sm") }}<span>Mark as do not contact</span></button>
+      <button type="submit" form="bulk" formaction="/bulk/suppress" class="menu-item danger" hx-post="/bulk/suppress" hx-include="#bulk" hx-swap="none" hx-push-url="false" hx-confirm="{{ ('Add the selected ' ~ (noun|tr) ~ ' to your do-not-contact list? They will never be exported or contacted.')|msg }}">{{ ri("ban", "sm") }}<span>Mark as do not contact</span></button>
     </div>
   </details>
 </div>

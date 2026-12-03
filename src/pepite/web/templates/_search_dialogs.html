@@ -85,13 +85,13 @@
   <dialog id="list-dialog" class="sd narrow" aria-labelledby="ld-title">
     <header class="allf-head"><h2 id="ld-title">Add to list</h2><button type="button" class="btn ghost icon-only close-dlg" aria-label="Close">{{ ri("x") }}</button></header>
     <div class="sd-body">
-      <p class="sd-sub"><b data-sel-count>0</b> selected {{ noun }}. Add them to an existing list or start a new one.</p>
+      <p class="sd-sub"><b data-sel-count>0</b> {{ ("selected " ~ (noun|tr) ~ ". Add them to an existing list or start a new one.")|msg }}</p>
       <label class="searchbox">{{ ri("search", "sm") }}<input type="search" data-list-search placeholder="Search lists" aria-label="Search lists" form="ui-only" autocomplete="off"></label>
       <div class="opts list-opts" role="radiogroup" aria-label="Lists" data-checklist-opts>
         {% for li in lists %}
         <label class="opt" data-text="{{ li.name|lower }}"><input type="radio" name="list_id" value="{{ li.id }}"><span class="ol">{{ li.name }}</span><span class="n">{{ li.size }}</span></label>
         {% endfor %}
-        {% if not lists %}<span class="fnote nolists">No {{ noun }} lists yet. Create the first one below.</span>{% endif %}
+        {% if not lists %}<span class="fnote nolists">{{ ("No " ~ (noun|tr) ~ " lists yet. Create the first one below.")|msg }}</span>{% endif %}
       </div>
       <div class="newlist">
         <label class="opt"><input type="radio" name="list_id" value="new" data-new-radio><span class="ol">Create a new list</span></label>
@@ -107,7 +107,7 @@
   <dialog id="task-dialog" class="sd narrow" aria-labelledby="td-title">
     <header class="allf-head"><h2 id="td-title">Create tasks</h2><button type="button" class="btn ghost icon-only close-dlg" aria-label="Close">{{ ri("x") }}</button></header>
     <div class="sd-body">
-      <p class="sd-sub">One task for each of the <b data-sel-count>0</b> selected {{ noun }}.</p>
+      <p class="sd-sub">One task for each of the <b data-sel-count>0</b> {{ ("selected " ~ (noun|tr) ~ ".")|msg }}</p>
       <label class="flabel" for="td-name">Task</label>
       <input id="td-name" type="text" name="title" maxlength="200" placeholder="{{ 'e.g. Send intro email' if people_kind else 'e.g. Research this account' }}" autocomplete="off">
       <label class="flabel" for="td-kind">Type</label>
@@ -124,7 +124,7 @@
   <dialog id="ai-dialog" class="sd" aria-labelledby="ai-title" data-kind="{{ s.kind }}">
     <header class="allf-head"><h2 id="ai-title" data-ai-title>Run a custom prompt</h2><button type="button" class="btn ghost icon-only close-dlg" aria-label="Close">{{ ri("x") }}</button></header>
     <div class="sd-body">
-      <p class="sd-sub" data-ai-sub>Asks your model about each of the <b data-sel-count>0</b> selected {{ noun }} (at most 25) and shows the answers in a temporary column.</p>
+      <p class="sd-sub" data-ai-sub>Asks your model about each of the <b data-sel-count>0</b> {{ ("selected " ~ (noun|tr) ~ " (at most 25) and shows the answers in a temporary column.")|msg }}</p>
       <label class="flabel" for="ai-prompt" data-ai-label>Your prompt</label>
       <textarea id="ai-prompt" rows="4" maxlength="500" data-ai-prompt placeholder="{{ 'e.g. In one line, what does this company sell?' if not people_kind else 'e.g. Write a one-line opener that mentions their role.' }}"></textarea>
       <span class="fnote">Sent to your model: for each row its name, {{ 'domain, industry, country, size' if not people_kind else 'title, company and domain' }}. Nothing else leaves this machine.</span>

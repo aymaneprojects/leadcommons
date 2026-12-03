@@ -31,7 +31,7 @@
       </div>
       <footer class="sf-quick-foot">
         <span class="sf-total">{{ fmt_int(counts.all) }} {{ ("people saved on this computer" if counts.all != 1 else "person saved on this computer") if people else "companies in your data packs" }}</span>
-        <a class="btn" href="{{ browse_url }}" {{ hxf(browse_url) }}>{{ fic("list-filter", "sm") }}<span>Show all {{ "people" if people else "companies" }}</span></a>
+        <a class="btn" href="{{ browse_url }}" {{ hxf(browse_url) }}>{{ fic("list-filter", "sm") }}<span>{{ "Show all people" if people else "Show all companies" }}</span></a>
       </footer>
     </section>
   </div>

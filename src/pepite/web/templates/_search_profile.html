@@ -176,12 +176,12 @@
         {% if not c.registry_ids %}<span class="muted">None known</span>{% endif %}
       </dd></div>
       <div><dt>Links</dt><dd><span class="linkrow">
-        {% if c.domain %}<a class="btn ghost icon-only sm" href="https://{{ c.domain }}" target="_blank" rel="noopener noreferrer" title="Website: {{ c.domain }}" aria-label="Website">{{ ri("globe", "sm") }}</a>{% endif %}
+        {% if c.domain %}<a class="btn ghost icon-only sm" href="https://{{ c.domain }}" target="_blank" rel="noopener noreferrer" title="{{ ('Website: ' ~ c.domain)|msg }}" aria-label="Website">{{ ri("globe", "sm") }}</a>{% endif %}
         {% if c.registry_ids.get("wikidata") %}<a class="btn ghost icon-only sm" href="https://www.wikidata.org/wiki/{{ c.registry_ids.get('wikidata') }}" target="_blank" rel="noopener noreferrer" title="Wikidata" aria-label="Wikidata">{{ ri("database", "sm") }}</a>{% endif %}
-        {% for net, url in social.items() %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener noreferrer" title="{{ net|capitalize }} page">{{ ins_social(net) if ins_social is defined else net|capitalize }}</a>{% endfor %}
+        {% for net, url in social.items() %}<a class="btn ghost sm" href="{{ url }}" target="_blank" rel="noopener noreferrer" title="{{ (net|capitalize ~ ' page')|msg }}">{{ ins_social(net) if ins_social is defined else net|capitalize }}</a>{% endfor %}
         {% if not c.domain and not c.registry_ids.get("wikidata") and not social %}<span class="muted">None known</span>{% endif %}
       </span></dd></div>
-      <div><dt>Sources</dt><dd>{% if c.sources %}<span class="chips">{% for src in c.sources %}<span class="chip src" title="Licence {{ src.licence }}">{{ src.source }} · {{ fmt_date(src.fetched_at) }}</span>{% endfor %}</span>{% else %}<span class="muted">No source records</span>{% endif %}</dd></div>
+      <div><dt>Sources</dt><dd>{% if c.sources %}<span class="chips">{% for src in c.sources %}<span class="chip src" title="{{ ('Licence ' ~ src.licence)|msg }}">{{ src.source }} · {{ fmt_date(src.fetched_at) }}</span>{% endfor %}</span>{% else %}<span class="muted">No source records</span>{% endif %}</dd></div>
     </dl>
     {% if cscore %}{{ completeness_block("Record completeness", "How many of the fields we look for are filled in for this company. It says nothing about the business.", cscore, "Company record completeness") }}{% endif %}
   </details>

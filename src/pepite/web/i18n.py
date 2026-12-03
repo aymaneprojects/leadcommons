@@ -372,9 +372,10 @@ class LocaleTemplates(Jinja2Templates):
 
 
 def install_filters(env: Any) -> None:
-    """`|tr` for a label and `|msg` for a stored English message; `ui_lang()` and `languages`."""
+    """`|tr` a label, `|fin` an L() inside an expression, `|msg` a stored English message."""
     env.filters["tr"] = lambda value: tr(str(value)) if value else value
     env.filters["msg"] = message
+    env.filters["fin"] = _finalize  # a label that may be an L(): translated inside an expression
     env.globals["ui_lang"] = current
     env.globals["languages"] = LANGUAGES
 

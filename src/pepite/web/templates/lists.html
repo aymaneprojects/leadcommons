@@ -36,7 +36,7 @@
 {% elif lists %}
 <div class="empty-state lists-empty small">
   <span class="es-ic">{{ icon("list", "lg") }}</span>
-  <h2>No {{ "people" if tab == "people" else "company" }} lists yet</h2>
+  <h2>{{ "No people lists yet" if tab == "people" else "No company lists yet" }}</h2>
   <p>Create one here, or select rows on the {{ "People" if tab == "people" else "Companies" }} page and choose Save.</p>
   <div class="actions"><button class="btn primary" type="button" data-create-list="{{ tab }}">{{ icon("plus") }} Create a {{ "people" if tab == "people" else "company" }} list</button></div>
 </div>

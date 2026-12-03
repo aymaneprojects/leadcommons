@@ -29,7 +29,7 @@
           <tbody>
           {% for c in items %}
             <tr data-id="{{ c.id }}">
-              <td class="cb"><input type="checkbox" class="rowcb" name="ids" value="{{ c.id }}" form="bulk" aria-label="Select {{ c.name }}"></td>
+              <td class="cb"><input type="checkbox" class="rowcb" name="ids" value="{{ c.id }}" form="bulk" aria-label="{{ ('Select ' ~ c.name)|msg }}"></td>
               {% for col in s.columns %}
               <td data-col="{{ col.key }}"{% if not col.default %} hidden{% endif %}>
                 {%- if col.key == "name" -%}

@@ -21,8 +21,10 @@ from urllib.parse import urlencode
 from pepite.models import SIZE_RANGES, Company, EmailStatus, Person, Seniority, utcnow
 from pepite.search import KEYWORD_FIELDS, CompanyFilters, PeopleFilters
 from pepite.store.personas import personas_for
+from pepite.web import i18n
+from pepite.web.i18n import L
 
-COUNTRIES = {
+COUNTRIES: dict[str, str] = {
     "AT": "Austria",
     "AU": "Australia",
     "BE": "Belgium",
@@ -94,7 +96,7 @@ COUNTRIES = {
     "UA": "Ukraine",
     "VN": "Vietnam",
 }
-ISIC_SECTIONS = {
+ISIC_SECTIONS: dict[str, str] = {
     "A": "Agriculture, forestry, fishing",
     "B": "Mining and quarrying",
     "C": "Manufacturing",
@@ -119,6 +121,10 @@ ISIC_SECTIONS = {
 }
 
 
+# Names are shown in the reader's language (L); keys and English matching are unchanged.
+COUNTRIES = {k: L(v) for k, v in COUNTRIES.items()}
+ISIC_SECTIONS = {k: L(v) for k, v in ISIC_SECTIONS.items()}
+
 PAGE_SIZES = (25, 50, 100)  # results per page offered in Search settings
 DEFAULT_PER = 25
 NO_MATCH = "∅"  # impossible filter value: "everything excluded" matches nothing
@@ -129,12 +135,12 @@ SENIORITY_VALUES = frozenset(s.value for s in Seniority)
 
 def seniority_label(value: Any) -> str:
     v = getattr(value, "value", value) or ""
-    return {"c_suite": "C-suite", "vp": "VP"}.get(v) or v.replace("_", " ").title()
+    return L({"c_suite": "C-suite", "vp": "VP"}.get(v) or v.replace("_", " ").title())
 
 
 def status_label(value: Any) -> str:
     v = getattr(value, "value", value) or ""
-    return {"catch_all": "Catch-all"}.get(v, v.title())
+    return L({"catch_all": "Catch-all"}.get(v, v.title()))
 
 
 def qs(params: dict[str, Any], **over: Any) -> str:
@@ -244,7 +250,7 @@ def resolve_country(text: str) -> str | None:
     if len(t) == 2 and t in COUNTRIES:
         return t
     for code, name in COUNTRIES.items():
-        if name.upper() == t:
+        if t in (name.upper(), i18n.tr(name, "fr").upper()):
             return code
     return COUNTRY_ALIASES.get(t)
 
@@ -711,7 +717,7 @@ DEPARTMENTS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("research", "Research and science", (
         "research", "researcher", "scientist", "r&d", "laboratory")),
 )  # fmt: skip
-DEPT_LABELS: dict[str, str] = {key: label for key, label, _ in DEPARTMENTS}
+DEPT_LABELS: dict[str, str] = {key: L(label) for key, label, _ in DEPARTMENTS}
 
 
 def _kw_pattern(kw: str) -> str:
@@ -1022,41 +1028,41 @@ def sequence_options(store: Any) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------- filter groups
 
 GROUPS: tuple[dict[str, Any], ...] = (
-    {"key": "titles", "label": "Job titles", "icon": "briefcase", "col": "person",
+    {"key": "titles", "label": L("Job titles"), "icon": "briefcase", "col": "person",
      "kinds": ("people",), "keys": ("title", "xtitle", "texpr", "tmode", "seniority", "dept")},
-    {"key": "persona", "label": "Persona", "icon": "user-round", "col": "person",
+    {"key": "persona", "label": L("Persona"), "icon": "user-round", "col": "person",
      "kinds": ("people",), "keys": ("persona",)},
-    {"key": "email", "label": "Email status", "icon": "mail", "col": "person",
+    {"key": "email", "label": L("Email status"), "icon": "mail", "col": "person",
      "kinds": ("people",), "keys": ("status",)},
-    {"key": "name", "label": "Name", "icon": "user-round", "col": "person",
+    {"key": "name", "label": L("Name"), "icon": "user-round", "col": "person",
      "kinds": ("people",), "keys": ("q",), "panel": False},
-    {"key": "plook", "label": "People lookalikes", "icon": "user-search", "col": "person",
+    {"key": "plook", "label": L("People lookalikes"), "icon": "user-search", "col": "person",
      "kinds": ("people",), "keys": ("plook",)},
-    {"key": "company", "label": "Company", "icon": "building-2", "col": "company",
+    {"key": "company", "label": L("Company"), "icon": "building-2", "col": "company",
      "kinds": ("companies", "people"), "keys": ("domain", "q")},
-    {"key": "lookalikes", "label": "Company lookalikes", "icon": "building-2", "col": "company",
+    {"key": "lookalikes", "label": L("Company lookalikes"), "icon": "building-2", "col": "company",
      "kinds": ("companies", "people"), "keys": ("lookalike",)},
-    {"key": "location", "label": "Location", "icon": "map-pin", "col": "company",
+    {"key": "location", "label": L("Location"), "icon": "map-pin", "col": "company",
      "kinds": ("companies", "people"),
      "keys": ("country", "xcountry", "region", "xregion", "city", "xcity", "place", "xplace")},
-    {"key": "size", "label": "# Employees", "icon": "users", "col": "company",
+    {"key": "size", "label": L("# Employees"), "icon": "users", "col": "company",
      "kinds": ("companies", "people"), "keys": ("size", "size_min", "size_max")},
-    {"key": "industry", "label": "Industry & keywords", "icon": "factory", "col": "company",
+    {"key": "industry", "label": L("Industry & keywords"), "icon": "factory", "col": "company",
      "kinds": ("companies", "people"),
      "keys": ("industry", "xindustry", "keyword", "xkeyword", "kwfield", "kwall")},
-    {"key": "tech", "label": "Technologies", "icon": "layers", "col": "company",
+    {"key": "tech", "label": L("Technologies"), "icon": "layers", "col": "company",
      "kinds": ("companies", "people"), "keys": ("tech",)},
-    {"key": "jobs", "label": "Job postings", "icon": "briefcase", "col": "company",
+    {"key": "jobs", "label": L("Job postings"), "icon": "briefcase", "col": "company",
      "kinds": ("companies", "people"), "keys": ("job",)},
-    {"key": "seq", "label": "Sequence", "icon": "send", "col": "engage",
+    {"key": "seq", "label": L("Sequence"), "icon": "send", "col": "engage",
      "kinds": ("people",), "keys": ("seq",)},
-    {"key": "emailed", "label": "Email sent", "icon": "mail", "col": "engage",
+    {"key": "emailed", "label": L("Email sent"), "icon": "mail", "col": "engage",
      "kinds": ("people",), "keys": ("emailed",)},
-    {"key": "replied", "label": "Replied", "icon": "circle-check", "col": "engage",
+    {"key": "replied", "label": L("Replied"), "icon": "circle-check", "col": "engage",
      "kinds": ("people",), "keys": ("replied",)},
-    {"key": "activity", "label": "Last activity", "icon": "clock", "col": "engage",
+    {"key": "activity", "label": L("Last activity"), "icon": "clock", "col": "engage",
      "kinds": ("people",), "keys": ("activity",)},
-    {"key": "meeting", "label": "Meeting booked", "icon": "calendar", "col": "engage",
+    {"key": "meeting", "label": L("Meeting booked"), "icon": "calendar", "col": "engage",
      "kinds": ("people",), "keys": ("meeting",)},
 )  # fmt: skip
 PIN_DEFAULTS = {
@@ -1064,64 +1070,67 @@ PIN_DEFAULTS = {
     "people": ["titles", "plook", "company", "location", "industry"],
 }
 SOON_FILTERS: tuple[dict[str, str], ...] = (
-    {"label": "Education", "badge": "No open data", "icon": "graduation-cap", "col": "person",
-     "tip": "Education history is not in any open dataset we can use lawfully."},
-    {"label": "Awards and certifications", "badge": "No open data", "icon": "graduation-cap",
+    {"label": L("Education"), "badge": L("No open data"), "icon": "graduation-cap", "col": "person",
+     "tip": L("Education history is not in any open dataset we can use lawfully.")},
+    {"label": L("Awards and certifications"), "badge": L("No open data"), "icon": "graduation-cap",
      "col": "person",
-     "tip": "No open dataset lists people's awards or certifications."},
-    {"label": "Time zone", "badge": "No data", "icon": "clock", "col": "person",
-     "tip": "People have no time zone on record. Filter by country instead."},
-    {"label": "Phone", "badge": "Not collected", "icon": "phone", "col": "person",
-     "tip": "Pépite does not collect personal phone numbers."},
-    {"label": "Work URLs", "badge": "Not collected", "icon": "link", "col": "person",
-     "tip": "Profile links are not collected."},
-    {"label": "Market segments", "badge": "No data", "icon": "layers", "col": "company",
-     "tip": "The open packs classify companies by ISIC industry only. Use Industry & keywords."},
-    {"label": "SIC and NAICS", "badge": "Use ISIC", "icon": "hash", "col": "company",
-     "tip": "The public registers give ISIC industry codes, not SIC or NAICS. Pick them in "
-            "Industry & keywords."},
-    {"label": "# Employees by department", "badge": "No open data", "icon": "users",
+     "tip": L("No open dataset lists people's awards or certifications.")},
+    {"label": L("Time zone"), "badge": L("No data"), "icon": "clock", "col": "person",
+     "tip": L("People have no time zone on record. Filter by country instead.")},
+    {"label": L("Phone"), "badge": L("Not collected"), "icon": "phone", "col": "person",
+     "tip": L("Pépite does not collect personal phone numbers.")},
+    {"label": L("Work URLs"), "badge": L("Not collected"), "icon": "link", "col": "person",
+     "tip": L("Profile links are not collected.")},
+    {"label": L("Market segments"), "badge": L("No data"), "icon": "layers", "col": "company",
+     "tip": L("The open packs classify companies by ISIC industry only. Use Industry & keywords.")},
+    {"label": L("SIC and NAICS"), "badge": L("Use ISIC"), "icon": "hash", "col": "company",
+     "tip": L("The public registers give ISIC industry codes, not SIC or NAICS. Pick them in "
+            "Industry & keywords.")},
+    {"label": L("# Employees by department"), "badge": L("No open data"), "icon": "users",
      "col": "company",
-     "tip": "Head counts per department are not published in open data."},
-    {"label": "Funding", "icon": "dollar-sign", "col": "company",
-     "tip": "Needs funding data in company insights; see the Funding tab of a company."},
-    {"label": "Headcount growth", "icon": "trending-up", "col": "company",
-     "tip": "Needs employee trends from insights, which are not stored in a searchable way yet."},
-    {"label": "Buying intent", "badge": "No free source", "icon": "zap", "col": "company",
-     "tip": "Buying intent comes from paid third-party signals. Pépite has no free source."},
-    {"label": "Revenue", "icon": "dollar-sign", "col": "company",
-     "tip": "Revenue is not in the open data packs; insights show what a company publishes."},
-    {"label": "Website visitors", "icon": "globe", "col": "company",
-     "tip": "Needs a tracking script on your own website. Not built yet."},
-    {"label": "Email opened", "badge": "Not tracked", "icon": "mail", "col": "engage",
-     "tip": "Pépite never adds a tracking pixel to your emails, so opens are not recorded."},
-    {"label": "Link clicked", "badge": "Not tracked", "icon": "link", "col": "engage",
-     "tip": "Links in your emails are sent as written, so clicks are not recorded."},
-    {"label": "Workflow", "icon": "workflow", "col": "engage",
-     "tip": "Filtering by workflow runs is not built yet. Each workflow lists its runs on the "
-            "Workflows page."},
+     "tip": L("Head counts per department are not published in open data.")},
+    {"label": L("Funding"), "icon": "dollar-sign", "col": "company",
+     "tip": L("Needs funding data in company insights; see the Funding tab of a company.")},
+    {"label": L("Headcount growth"), "icon": "trending-up", "col": "company",
+     "tip": L("Needs employee trends from insights, which are not stored in a searchable way "
+              "yet.")},
+    {"label": L("Buying intent"), "badge": L("No free source"), "icon": "zap", "col": "company",
+     "tip": L("Buying intent comes from paid third-party signals. Pépite has no free source.")},
+    {"label": L("Revenue"), "icon": "dollar-sign", "col": "company",
+     "tip": L("Revenue is not in the open data packs; insights show what a company publishes.")},
+    {"label": L("Website visitors"), "icon": "globe", "col": "company",
+     "tip": L("Needs a tracking script on your own website. Not built yet.")},
+    {"label": L("Email opened"), "badge": L("Not tracked"), "icon": "mail", "col": "engage",
+     "tip": L("Pépite never adds a tracking pixel to your emails, so opens are not recorded.")},
+    {"label": L("Link clicked"), "badge": L("Not tracked"), "icon": "link", "col": "engage",
+     "tip": L("Links in your emails are sent as written, so clicks are not recorded.")},
+    {"label": L("Workflow"), "icon": "workflow", "col": "engage",
+     "tip": L("Filtering by workflow runs is not built yet. Each workflow lists its runs on the "
+            "Workflows page.")},
 )  # fmt: skip
 ENGAGE_CHOICES = {
-    "emailed": (("yes", "Emailed"), ("no", "Never emailed")),
-    "replied": (("yes", "Replied"), ("no", "No reply yet")),
-    "meeting": (("yes", "Has a meeting"), ("no", "No meeting yet")),
+    "emailed": (("yes", L("Emailed")), ("no", L("Never emailed"))),
+    "replied": (("yes", L("Replied")), ("no", L("No reply yet"))),
+    "meeting": (("yes", L("Has a meeting")), ("no", L("No meeting yet"))),
     "activity": (
-        ("7", "In the last 7 days"),
-        ("30", "In the last 30 days"),
-        ("90", "In the last 90 days"),
-        ("none", "No activity yet"),
+        ("7", L("In the last 7 days")),
+        ("30", L("In the last 30 days")),
+        ("90", L("In the last 90 days")),
+        ("none", L("No activity yet")),
     ),
 }
 DISABLED_REASONS = {
     "contact_location": (
-        "People records keep no personal location. Pépite only knows where each "
-        "person's company is based, so use Company HQ."
+        L(
+            "People records keep no personal location. Pépite only knows where each "
+            "person's company is based, so use Company HQ."
+        )
     ),
     "radius": (
-        "Needs postal codes and map coordinates, which the open data packs do not include yet."
+        L("Needs postal codes and map coordinates, which the open data packs do not include yet.")
     ),
     "past_titles": (
-        "Pépite keeps only the current title of each person, so past titles cannot be searched."
+        L("Pépite keeps only the current title of each person, so past titles cannot be searched.")
     ),
 }
 
@@ -1179,7 +1188,7 @@ def group_state(
 
     def add(title: str, vals: list[dict[str, str]], exclude: bool = False) -> None:
         if vals:
-            chips.append({"title": title, "exclude": exclude, "vals": vals})
+            chips.append({"title": L(title), "exclude": exclude, "vals": vals})
 
     def listed(title: str, key: str, exclude: bool = False, shown: Any = None) -> None:
         add(
@@ -1222,7 +1231,11 @@ def group_state(
     elif key == "size":
         listed("Employees", "size")
         if p["size_min"] or p["size_max"]:
-            text = f"{p['size_min'] or 'any'} to {p['size_max'] or 'any'}"
+            text = i18n.t(
+                "{lo} to {hi}",
+                lo=p["size_min"] or i18n.tr("any"),
+                hi=p["size_max"] or i18n.tr("any"),
+            )
             url = remove_url(base, params, ("size_min", "size_max"))
             add("Range", [{"text": text, "url": url}])
     elif key == "lookalikes":
@@ -1255,12 +1268,12 @@ def persona_summary(filters: dict[str, Any]) -> str:
     if filters.get("title"):
         parts.append(", ".join(filters["title"]))
     if filters.get("xtitle"):
-        parts.append("not " + ", ".join(filters["xtitle"]))
+        parts.append(i18n.tr("not") + " " + ", ".join(filters["xtitle"]))
     if filters.get("seniority"):
         parts.append(", ".join(seniority_label(s) for s in filters["seniority"]))
     if filters.get("dept"):
         parts.append(", ".join(DEPT_LABELS.get(d, d) for d in filters["dept"]))
-    return " · ".join(parts) or "No title filters"
+    return " · ".join(parts) or L("No title filters")
 
 
 def filter_ui(
@@ -1276,13 +1289,13 @@ def filter_ui(
     params = url_params(p)
     country_opts = [(c, COUNTRIES.get(c, c), n) for c, n in opts.get("country", [])]
     industry_opts = [
-        (c, ISIC_SECTIONS.get(c) or ind_labels.get(c) or f"ISIC division {c}", n)
+        (c, ISIC_SECTIONS.get(c) or ind_labels.get(c) or i18n.t("ISIC division {c}", c=c), n)
         for c, n in opts.get("industry", [])
     ]
     labels = {c: name for c, name, _ in country_opts}
     labels.update({c: name for c, name, _ in industry_opts})
     for code in [*p["industry"], *p["xindustry"]]:
-        labels.setdefault(code, ISIC_SECTIONS.get(code) or f"ISIC division {code}")
+        labels.setdefault(code, ISIC_SECTIONS.get(code) or i18n.t("ISIC division {c}", c=code))
     size_map = dict(opts.get("size_range", []))
     personas: list[dict[str, Any]] = []
     sequences: list[tuple[str, str]] = []
@@ -1294,7 +1307,7 @@ def filter_ui(
         sequences = sequence_options(store)
     names = {x["id"]: x["name"] for x in personas}
     names.update(
-        dict.fromkeys([i for i in p.get("persona", []) if i not in names], "Deleted persona")
+        dict.fromkeys([i for i in p.get("persona", []) if i not in names], L("Deleted persona"))
     )
     seq_names = dict(sequences)
     groups = []
@@ -1302,7 +1315,7 @@ def filter_ui(
         shown = seq_names if g["key"] == "seq" else names
         st = group_state(kind, g, p, base, params, labels, shown)
         if g["key"] == "lookalikes" and kind == "companies":
-            g = {**g, "label": "Lookalikes"}
+            g = {**g, "label": L("Lookalikes")}
         groups.append(
             {
                 **g,
@@ -1338,7 +1351,7 @@ def filter_ui(
         "seniorities": list(Seniority),
         "levels": [(s.value, seniority_label(s)) for s in Seniority],
         "statuses": list(EmailStatus),
-        "departments": [(k, label) for k, label, _ in DEPARTMENTS],
+        "departments": [(k, L(label)) for k, label, _ in DEPARTMENTS],
         "personas": personas,
         "sequences": sequences,
         "engage_choices": ENGAGE_CHOICES,
@@ -1385,14 +1398,14 @@ def quick_filters(
     if countries:
         rows.append(
             {
-                "title": "Locations",
+                "title": L("Locations"),
                 "chips": [chip("country", c, COUNTRIES.get(c, c), n) for c, n in countries],
             }
         )
     if kind == "people":
         rows.append(
             {
-                "title": "Email status",
+                "title": L("Email status"),
                 "chips": [
                     chip("status", s.value, status_label(s))
                     for s in (EmailStatus.VALID, EmailStatus.CATCH_ALL, EmailStatus.UNKNOWN)
@@ -1402,12 +1415,13 @@ def quick_filters(
         titles = top_titles[:3] or [
             (t, None) for t in ("Founder", "Sales Manager", "Marketing Director")
         ]
-        rows.append({"title": "Job titles", "chips": [chip("title", t, t, n) for t, n in titles]})
+        chips = [chip("title", t, t, n) for t, n in titles]
+        rows.append({"title": L("Job titles"), "chips": chips})
     else:
         sizes = dict(opts.get("size_range", []))
         rows.append(
             {
-                "title": "Employee count",
+                "title": L("Employee count"),
                 "chips": [chip("size", s, s, sizes.get(s, 0)) for s in SIZE_RANGES[:3]],
             }
         )
@@ -1415,9 +1429,9 @@ def quick_filters(
     if industries:
         rows.append(
             {
-                "title": "Industry",
+                "title": L("Industry"),
                 "chips": [
-                    chip("industry", c, ISIC_SECTIONS.get(c) or f"ISIC division {c}", n)
+                    chip("industry", c, ISIC_SECTIONS.get(c) or i18n.t("ISIC division {c}", c=c), n)
                     for c, n in industries
                 ],
             }
@@ -1541,7 +1555,7 @@ def suggest(
         codes = list(ISIC_SECTIONS) + [c for c in totals if c not in ISIC_SECTIONS]
         ranked = sorted(codes, key=lambda c: -totals.get(c, 0))
         for code in ranked:
-            label = ISIC_SECTIONS.get(code) or f"ISIC division {code}"
+            label = ISIC_SECTIONS.get(code) or i18n.t("ISIC division {c}", c=code)
             if term and not (_starts(label, term) or code.lower() == term):
                 continue
             if not term and not totals.get(code):

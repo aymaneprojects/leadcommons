@@ -69,7 +69,7 @@
         <div class="af-head"><span class="af-name">{{ g.label }}</span><a class="btn ghost sm" href="{{ g.state.clear_url }}" {{ hxf(g.state.clear_url) }} data-ss-keep="filters">Clear</a></div>
         {% for ch in g.state.chips %}
         <div class="af-row"><span class="af-title">{{ ch.title }}</span>
-          {% for v in ch.vals %}<a class="fchip{% if ch.exclude %} excl{% endif %}" href="{{ v.url }}" {{ hxf(v.url) }} data-ss-keep="filters" aria-label="Remove {{ v.text }}" title="Remove {{ v.text }}">{{ v.text }}{{ ri("x", "sm") }}</a>{% endfor %}
+          {% for v in ch.vals %}<a class="fchip{% if ch.exclude %} excl{% endif %}" href="{{ v.url }}" {{ hxf(v.url) }} data-ss-keep="filters" aria-label="{{ ('Remove ' ~ (v.text|fin))|msg }}" title="{{ ('Remove ' ~ (v.text|fin))|msg }}">{{ v.text }}{{ ri("x", "sm") }}</a>{% endfor %}
         </div>
         {% endfor %}
       </div>
