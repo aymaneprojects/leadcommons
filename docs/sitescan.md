@@ -79,19 +79,48 @@ Findings are in the `sitescan-data` volume (`/data/findings/YYYY-MM/<tld>/part-K
 `/data/shards/YYYY-MM/sitescan.parquet`. Keep `PROCS` the same for the whole month: each process
 owns one slice of the domains (`--part K/N`) and resumes only its own slice.
 
-| Server | PROCS x CONCURRENCY | Throughput (estimate) | A TLD of 3 million domains |
+| Server | PROCS x CONCURRENCY | Throughput | A TLD of 3 million domains |
 | --- | --- | --- | --- |
-| 2 vCPU, 4 GB | 2 x 60 | 10-12 domains/s, about 1 M/day | 3 days |
-| 4 vCPU, 8 GB | 4 x 60 | 20-24 domains/s, about 2 M/day | 1.5 days |
+| 4 vCPU (GitHub runner), measured | 4 x 60 | about 19 domains/s while the queue is full (10-12 over a short run, tail included) | about 1.8 days |
+| 4 vCPU, estimate | 4 x 200 | up to about 60 domains/s (CPU limit) | about 14 hours |
 
-How these were estimated: one Python process is CPU bound, not network bound. Parsing the pages
-(three HTML passes per page) and finding numbers cost about 100 ms of CPU per domain for a 150 KB
-home page plus one legal page (measured offline with a mock transport, 4 vCPU sandbox), so one core
-does about 6 to 10 domains per second. The network side allows more: a live domain costs 3 to 5
-requests of about 0.3 to 1 s plus 1 s politeness between them, about 5 s per domain, so 60 sites in
-flight give about 12 domains/s per process. Dead domains are cheaper. Real figures depend on page
-sizes, latency and the DNS resolver; the log prints the rate every 30 s. Memory is 300 to 600 MB
-per process.
+All 7.1 M candidate domains: about 4.3 days at the measured 19 domains/s on 4 vCPU; about 1.4 days
+if the higher concurrency holds (not measured).
+
+### Measured: real-world trial, 2026-11-24
+
+`.github/workflows/sitescan-trial.yml` (`tools/sitescan_trial.py`) scanned a deterministic sample of
+about 3,000 domains per TLD (8,963 in all) from a GitHub Actions runner (4 vCPU), default
+politeness, 4 processes x 60 sites, and compared the numbers with the `packs-2026-11` packs. Second
+run, after the fixes below:
+
+| | .no | .fr | .uk |
+| --- | --- | --- | --- |
+| Domains scanned | 2,988 | 2,995 | 2,980 |
+| Wall time | 236 s | 242 s | 291 s |
+| Domains/s, overall (per process) | 12.7 (3.4) | 12.4 (3.4) | 10.2 (2.8) |
+| Requests per domain, pages read per domain | 7.1, 2.3 | 7.1, 2.2 | 8.6, 2.5 |
+| ok / no-site / robots / error | 2781 / 35 / 43 / 129 | 2836 / 60 / 19 / 80 | 2748 / 88 / 46 / 98 |
+| Sites with a register number, of ok sites | 24.7 % | 35.2 % | 14.3 % |
+| Ambiguous sites (no row written) | 19 | 59 | 14 |
+| Pairs found in the pack's register | 89.2 % | 73.3 % | 94.1 % |
+| Pack already has a domain: same domain | 73.6 % (261) | 27 % (11) | 33 % (9) |
+| New company-to-domain links | 325 | 673 | 342 |
+
+- **Speed.** A process is not CPU bound: 38 to 48 s of CPU for 750 domains (about 55 ms per domain),
+  against 210 to 290 s of wall time. It waits on the network and the 1 s politeness delay, so more
+  sites in flight (`--concurrency`) is the lever, not more cores. Each live domain costs 7 to 9
+  requests, more than the 3 to 5 estimated earlier.
+- **Errors** are mostly HTTP 403 and 429 (bot blocking and rate limits on shared hosts), a redirect
+  to another domain (never followed), and 5xx on `robots.txt` (the site is skipped, by design).
+- **Precision.** The FR pack holds 9.15 M active companies only, so a SIREN missing from it may be a
+  closed company: 73 % is a floor. Each registry number is checksum-valid (FR, NO) or label-bound
+  (GB, no checksum exists). The domain agreement is low where the pack's domain is the head office or
+  a parent site while ours is the entity's own site; the FR and GB samples with a pack domain are
+  tiny (11 and 9).
+- **First run, before the fixes** (same sample): a hosting company's SIREN (OVH, o2switch, IONOS,
+  Wizishop...) was read as the owner of one French site in ten (FR ambiguous sites 256, agreement
+  with the pack 2 of 52), and GB read "company no. 3".
 
 ## How findings reach the packs
 

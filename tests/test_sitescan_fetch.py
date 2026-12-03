@@ -389,7 +389,9 @@ async def test_scan_many_survives_a_crashing_scan(router, tmp_path, monkeypatch)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("address", ["127.0.0.1", "10.0.0.8", "169.254.169.254", "::1", "fd00::1"])
+@pytest.mark.parametrize(
+    "address", ["127.0.0.1", "10.0.0.8", "169.254.169.254", "::1", "fd00::1", "homepage"]
+)
 async def test_a_host_on_a_private_address_is_never_requested(router, monkeypatch, address):
     async def resolve(host: str) -> list[str]:
         return ["93.184.216.34", address] if host == "www.acme.fr" else [address]

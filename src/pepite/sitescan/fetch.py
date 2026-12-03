@@ -124,7 +124,7 @@ def _classify(exc: BaseException) -> _NetworkError:
 
 async def _addresses(host: str) -> list[str]:
     infos = await asyncio.get_running_loop().getaddrinfo(host, None, type=socket.SOCK_STREAM)
-    return [info[4][0].split("%")[0] for info in infos]  # drop an IPv6 zone id
+    return [str(info[4][0]).split("%")[0] for info in infos]  # drop an IPv6 zone id
 
 
 def registrable(host: str | None) -> str | None:
@@ -256,7 +256,11 @@ class _Site:
             addresses = await _addresses(host)
         except OSError as exc:
             raise _classify(exc) from exc
-        if not addresses or not all(ipaddress.ip_address(a).is_global for a in addresses):
+        try:  # trial: a resolver once answered a non-address ("homepage"): not public either
+            public = bool(addresses) and all(ipaddress.ip_address(a).is_global for a in addresses)
+        except ValueError:
+            public = False
+        if not public:
             raise _NetworkError("dns", "no public address")
         self.public_hosts.add(host)
 
