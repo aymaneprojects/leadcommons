@@ -3,7 +3,7 @@
   <ul class="ins-bars" aria-label="Open positions by department">
     {% set top = jobs_view.by_department[0][1] %}
     {% for dept, n in jobs_view.by_department[:8] %}
-    <li><span class="lbl">{{ dept }}</span><span class="bar"><i style="width: {{ (n * 100 / top)|round|int }}%"></i></span><span class="num">{{ n }}</span></li>
+    <li><span class="lbl">{{ dept|tr }}</span><span class="bar"><i style="width: {{ (n * 100 / top)|round|int }}%"></i></span><span class="num">{{ n }}</span></li>
     {% endfor %}
   </ul>
   <div class="table-wrap ins-table">
@@ -13,7 +13,7 @@
         {% for j in jobs_view.rows %}
         <tr>
           <td>{% if j.url %}<a href="{{ j.url }}" target="_blank" rel="noopener noreferrer">{{ j.title }}</a>{% else %}{{ j.title }}{% endif %}</td>
-          <td>{{ j.department or "–" }}</td>
+          <td>{{ j.department|tr or "–" }}</td>
           <td>{{ j.location or "–" }}{% if j.remote %} <span class="chip ok">Remote</span>{% endif %}</td>
           <td class="muted">{{ j.posted_at[:10] if j.posted_at else "–" }}</td>
         </tr>
@@ -23,7 +23,7 @@
   </div>
   {% if jobs_view.hidden %}<p class="muted ins-intro">{{ jobs_view.hidden }} more not shown.</p>{% endif %}
 {% elif ins.jobs.ats %}
-  <div class="ins-empty"><h4>{{ "Job board unreadable" if ins.jobs.error else "No open positions" }}</h4><p class="muted">{{ ins.jobs.error or "The " ~ ins.jobs.ats|capitalize ~ " board lists no open positions right now." }}</p></div>
+  <div class="ins-empty"><h4>{{ "Job board unreadable" if ins.jobs.error else "No open positions" }}</h4><p class="muted">{{ (ins.jobs.error or "The " ~ ins.jobs.ats|capitalize ~ " board lists no open positions right now.")|msg }}</p></div>
 {% else %}
   <div class="ins-empty"><h4>No job board found</h4><p class="muted">The site does not link to a Greenhouse, Lever, Ashby, Workable, Recruitee or SmartRecruiters board, so open positions are unknown. This does not mean the company is not hiring.</p></div>
 {% endif %}

@@ -5,11 +5,11 @@
   <p class="muted" hx-get="/settings/data-packs/countries" hx-trigger="load" hx-target="#pack-countries" hx-swap="outerHTML">{{ icon("loader-circle") }} Loading the list of countries…</p>
   <noscript><p><a href="/settings/data-packs?check=1">Show the countries you can download</a></p></noscript>
   {% else %}
-  {% if catalog.error %}<p class="notice warn" role="status">{{ catalog.error }}{% if catalog.countries %} The list below is from {{ (catalog.fetched_at or "the last check")[:10] }}.{% endif %}</p>{% endif %}
+  {% if catalog.error %}<p class="notice warn" role="status">{{ catalog.error|msg }}{% if catalog.countries %} The list below is from {{ (catalog.fetched_at or "the last check")[:10] }}.{% endif %}</p>{% endif %}
   {% if catalog.legacy %}
   <p class="muted">The newest release (<span class="mono">{{ catalog.release }}</span>) is one file for all countries: get it with the button below.</p>
   {% elif catalog.countries %}
-  <p class="muted">Release <span class="mono">{{ catalog.release }}</span>{% if catalog.built_at %}, built {{ catalog.built_at[:10] }}{% endif %}. Download only the countries you prospect in. Each one is a file on this computer, prepared for fast search after the download.</p>
+  <p class="muted">Release <span class="mono">{{ catalog.release }}</span>{% if catalog.built_at %}, built {{ catalog.built_at[:10]|date }}{% endif %}. Download only the countries you prospect in. Each one is a file on this computer, prepared for fast search after the download.</p>
   {% set running = pack_job and pack_job.status in ("queued", "running") %}
   {% set off_reason = "Downloads are turned off in the public demo. Install Pépite to keep the full data on your computer." if not downloads_on else ("A download is already running. Watch it in the jobs menu at the top." if running else "") %}
   <div class="table-wrap"><table class="data compact pack-country-table">
@@ -22,7 +22,7 @@
       <td>{% if c.state == "installed" %}<span class="chip ok">Installed</span>{% elif c.state == "update" %}<span class="chip amber" title="Installed: {{ c.installed.release }}">Update available</span>{% else %}<span class="chip plain">Not installed</span>{% endif %}</td>
       <td class="pack-actions">
         {% if off_reason %}
-        <span class="tipwrap" data-tip="{{ off_reason }}" tabindex="0"><button class="btn sm" type="button" disabled aria-disabled="true" title="{{ off_reason }}">{{ icon("download", "sm") }} {{ "Update" if c.state == "update" else ("Remove" if c.state == "installed" else "Download") }}</button></span>
+        <span class="tipwrap" data-tip="{{ off_reason|msg }}" tabindex="0"><button class="btn sm" type="button" disabled aria-disabled="true" title="{{ off_reason|msg }}">{{ icon("download", "sm") }} {{ "Update" if c.state == "update" else ("Remove" if c.state == "installed" else "Download") }}</button></span>
         {% else %}
         <form method="post" action="/settings/data-packs/countries" class="pack-form">
           <input type="hidden" name="country" value="{{ c.country }}">

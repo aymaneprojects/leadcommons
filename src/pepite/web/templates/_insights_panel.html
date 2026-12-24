@@ -9,7 +9,7 @@
       hx-post="/api/companies/{{ c.id }}/insights/refresh?tab={{ tab }}" hx-target="#ins-{{ c.id }}" hx-swap="outerHTML" hx-push-url="false">
   {% set off = refreshing or not can_refresh %}
   {% set reason = "Already refreshing." if refreshing else why_off %}
-  {% if off %}<span class="tipwrap{% if not as_item %} inline{% endif %}" data-tip="{{ reason }}" tabindex="0">{% endif %}
+  {% if off %}<span class="tipwrap{% if not as_item %} inline{% endif %}" data-tip="{{ reason|msg }}" tabindex="0">{% endif %}
   <button class="{{ 'menu-item' if as_item else 'btn sm' ~ (' primary' if primary else '') }}" type="submit" {% if off %}disabled aria-describedby="ins-why-{{ c.id }}"{% endif %}>
     <svg class="icon sm {{ 'spin' if refreshing }}" aria-hidden="true" focusable="false"><use href="/static/icons/tools-sprite.svg#t-refresh-cw"></use></svg>
     <span>{{ "Refreshing" if refreshing else label }}</span>
@@ -43,8 +43,8 @@
     </div>
   </header>
   <div class="ins-fold-body" id="ins-body-{{ c.id }}">
-  {% if demo %}<p class="ins-note" role="note">{{ demo_reason }}{% if ins %} The data below was saved earlier.{% endif %}</p>{% endif %}
-  {% if error %}<p class="ins-note err" role="alert">{{ error }}</p>{% endif %}
+  {% if demo %}<p class="ins-note" role="note">{{ demo_reason|msg }}{% if ins %} The data below was saved earlier.{% endif %}</p>{% endif %}
+  {% if error %}<p class="ins-note err" role="alert">{{ error|msg }}</p>{% endif %}
   <nav class="ins-tabs" role="tablist" aria-label="Insight sections">
     {% for key, label in tabs %}
     <a href="{{ hx_url }}&tab={{ key }}" role="tab" aria-selected="{{ 'true' if key == tab else 'false' }}"

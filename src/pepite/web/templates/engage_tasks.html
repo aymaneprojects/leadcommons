@@ -71,7 +71,7 @@
   </details>
   <div id="eg-task-filters" class="eg-filters"{% if not f.priority %} hidden{% endif %}>
     <span class="eg-label">Priority</span>
-    {% for p in priorities %}<label class="eg-fchip"><input type="checkbox" name="priority" value="{{ p }}"{% if p in f.priority %} checked{% endif %}>{{ eic("flag", "sm") }}{{ p|capitalize }}</label>{% endfor %}
+    {% for p in priorities %}<label class="eg-fchip"><input type="checkbox" name="priority" value="{{ p }}"{% if p in f.priority %} checked{% endif %}>{{ eic("flag", "sm") }}{{ p|capitalize|tr }}</label>{% endfor %}
     {% if f.priority %}<a class="btn ghost sm" href="/tasks?{{ qs(params, priority=none) }}">Clear</a>{% endif %}
     <noscript><button class="btn sm" type="submit">Apply</button></noscript>
   </div>

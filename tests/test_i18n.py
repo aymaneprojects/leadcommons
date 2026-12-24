@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from jinja2 import Environment
+from jinja2 import DictLoader, Environment
 
 from pepite.config import Settings
 from pepite.web import i18n
@@ -118,6 +120,87 @@ def test_messages_are_matched_to_the_text_they_were_built_from(french) -> None:
     assert i18n.message("Saved Acme.", lang="en") == "Saved Acme."
 
 
+def test_several_lines_and_bullets_are_translated_one_by_one(french) -> None:
+    assert i18n.message("Save\n\n- Saved Acme.") == "Enregistrer\n\n- Acme est enregistré."
+
+
+def test_dates_and_numbers_follow_the_language(french) -> None:
+    day = datetime(2026, 12, 4, 8, 5)
+    assert i18n.date(day) == i18n.date("2026-12-04T08:05:00+00:00") == "04/12/2026"
+    assert i18n.date(day, "%b %d, %H:%M") == "4 déc., 08:05"
+    assert i18n.number(1234.5, 1) == "1\u202f234,5"
+    i18n._lang.set("en")
+    assert i18n.date(day) == "2026-12-04" and i18n.date("2026-12-04T08") == "2026-12-04T08"
+    assert i18n.date(day, "%b %d, %H:%M") == "Dec 04, 08:05"
+    assert i18n.number(1234.5, 1) == "1,234.5"
+
+
+def test_an_entry_can_be_for_one_template(french, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(i18n.catalog("fr"), "deals.html|Open", "En cours")
+    env = Environment(
+        extensions=[i18n.Translate], loader=DictLoader({"deals.html": "Open", "x.html": "Open"})
+    )
+    env.pepite_lang = "fr"  # type: ignore[attr-defined]
+    assert env.get_template("deals.html").render() == "En cours"
+    assert env.get_template("x.html").render() == "Ouvrir"
+
+
+# ---- the shipped French
+
+NAMES = {  # the same in every language
+    "Hi", "INSEE SIRENE", "Companies House", "Brønnøysund Register Centre",
+    "Australian Business Register", "Corporations Canada", "GLEIF, Wikidata", "GitHub",
+}  # fmt: skip
+
+
+def test_every_interface_text_has_a_french_translation() -> None:
+    """New text in a template, a message or a script: add it to locale/fr (see i18n.py)."""
+    path = Path(__file__).parents[1] / "tools" / "i18n_extract.py"
+    spec = importlib.util.spec_from_file_location("i18n_extract", path)
+    assert spec and spec.loader
+    extract = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(extract)
+    known = i18n.catalog("fr")
+    for strings in (extract.template_strings(), extract.python_strings(), extract.js_strings()):
+        assert strings
+        missing = {k: v["where"] for k, v in strings.items() if k not in known}
+        assert not {k: w for k, w in missing.items() if k not in NAMES}
+
+
+def test_translations_keep_the_slots_of_the_english() -> None:
+    slots = re.compile(r"\{\{?\w+")
+    for en, fr in i18n.catalog("fr").items():
+        assert set(slots.findall(fr)) <= set(slots.findall(en)), en
+
+
+def test_french_csv_has_the_same_columns() -> None:
+    from pepite.web.pages import COMPANY_HEADER, PEOPLE_HEADER, csv_response
+
+    for header in (COMPANY_HEADER, PEOPLE_HEADER):
+        english = bytes(csv_response([], header, "x.csv").body).decode()
+        assert english == ",".join(header) + "\r\n"
+        token = i18n._lang.set("fr")
+        try:
+            french_csv = bytes(csv_response([], header, "x.csv").body).decode()
+        finally:
+            i18n._lang.reset(token)
+        assert french_csv.startswith("\ufeff") and french_csv != "\ufeff" + english
+        assert len(french_csv.split(";")) == len(header)
+
+
+def test_french_sentences_are_understood_like_the_english_ones() -> None:
+    from pepite.ai.assistant import detect_intent
+
+    for fr, en in (
+        ("plombiers à Lyon", "plumbers in Lyon"),
+        ("trouve des entreprises de logistique à Lyon", "find logistics companies in Lyon"),
+        ("aide-moi à configurer une boîte mail", "help me set up a mailbox"),
+        ("rédige une séquence de prospection", "draft an outreach sequence"),
+    ):
+        a, b = detect_intent(fr), detect_intent(en)
+        assert (a.name, a.kind) == (b.name, b.kind) and a.name != "unknown", fr
+
+
 def test_language_is_the_cookie_then_the_browser() -> None:
     assert i18n.pick("fr", "en-US,en;q=0.9") == "fr"
     assert i18n.pick(None, "fr-FR,fr;q=0.9,en;q=0.8") == "fr"
@@ -160,7 +243,8 @@ def test_french_pages_have_the_same_structure_as_the_english_ones(
     french_page = client.get(url, headers={"accept-language": "fr-FR,fr;q=0.9"})
     assert english.status_code == french_page.status_code == 200
     assert '<html lang="fr"' in french_page.text and '<html lang="en"' in english.text
-    en, fr = skeleton(english.text), skeleton(french_page.text)
+    texts = re.sub(r"<script>window.I18N.*?</script>", "", french_page.text)  # for the JS
+    en, fr = skeleton(english.text), skeleton(texts)
     assert len(en) == len(fr)
     for a, b in zip(en, fr, strict=True):
         if a != b and a[0] == b[0] == "html":

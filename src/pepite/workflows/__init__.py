@@ -23,6 +23,8 @@ import logging
 import threading
 from typing import Any
 
+from pepite.web.i18n import L
+
 log = logging.getLogger(__name__)
 
 EVENTS = (
@@ -36,13 +38,13 @@ EVENTS = (
 )
 
 EVENT_LABELS = {
-    "person_found": "A person is found",
-    "email_found": "An email address is found",
-    "added_to_list": "Records are added to a list",
-    "email_sent": "An email is sent",
-    "email_replied": "A reply arrives",
-    "task_completed": "A task is completed",
-    "deal_stage_changed": "A deal changes stage",
+    "person_found": L("A person is found"),
+    "email_found": L("An email address is found"),
+    "added_to_list": L("Records are added to a list"),
+    "email_sent": L("An email is sent"),
+    "email_replied": L("A reply arrives"),
+    "task_completed": L("A task is completed"),
+    "deal_stage_changed": L("A deal changes stage"),
 }
 
 _app: Any = None  # the bound FastAPI app (its .state holds store, search, jobs, settings)

@@ -4,7 +4,7 @@
 <div class="pal-group" role="group" aria-label="Recent searches">
   <div class="pal-head">Saved searches</div>
   {% for r in recent %}
-  <a class="pal-item" role="option" href="{{ r.href }}">{{ icon("bookmark") }}<span class="pal-label">{{ r.name }}</span><span class="pal-sub">{{ r.kind|capitalize }}</span></a>
+  <a class="pal-item" role="option" href="{{ r.href }}">{{ icon("bookmark") }}<span class="pal-label">{{ r.name }}</span><span class="pal-sub">{{ r.kind|capitalize|tr }}</span></a>
   {% endfor %}
 </div>
 {% endif %}

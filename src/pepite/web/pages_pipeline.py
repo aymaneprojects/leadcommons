@@ -29,7 +29,9 @@ from pepite.store.pipeline import (
     Pipeline,
     Stage,
 )
+from pepite.web import i18n
 from pepite.web.deps import templates
+from pepite.web.i18n import L
 from pepite.web.pages import (
     CompanyLookup,
     csrf,
@@ -64,11 +66,11 @@ CURRENCIES = (
 SYMBOLS = {"EUR": "€", "USD": "$", "GBP": "£", "JPY": "¥", "INR": "₹", "CAD": "CA$", "AUD": "A$"}
 DURATIONS = (15, 30, 45, 60, 90, 120)
 OUTCOME_LABELS = {
-    "connected": "Connected",
-    "no_answer": "No answer",
-    "voicemail": "Left voicemail",
-    "wrong_number": "Wrong number",
-    "busy": "Busy",
+    "connected": L("Connected"),
+    "no_answer": L("No answer"),
+    "voicemail": L("Left voicemail"),
+    "wrong_number": L("Wrong number"),
+    "busy": L("Busy"),
 }
 OUTCOME_TONE = {
     "connected": "ok",
@@ -78,31 +80,31 @@ OUTCOME_TONE = {
     "busy": "amber",
 }
 MEETING_LABELS = {
-    "scheduled": "Scheduled",
-    "done": "Held",
-    "no_show": "No-show",
-    "cancelled": "Cancelled",
+    "scheduled": L("Scheduled"),
+    "done": L("Held"),
+    "no_show": L("No-show"),
+    "cancelled": L("Cancelled"),
 }
 # kind -> (icon in pipeline-sprite.svg, label)
 KINDS: dict[str, tuple[str, str]] = {
-    "note": ("sticky-note", "Note"),
-    "call": ("phone", "Call"),
-    "meeting": ("calendar", "Meeting"),
-    "email_sent": ("send", "Email sent"),
-    "email_reply": ("reply", "Reply"),
-    "task": ("list-checks", "Task"),
-    "task_done": ("circle-check", "Task done"),
-    "deal": ("dollar-sign", "Deal"),
-    "deal_stage": ("arrow-right", "Stage change"),
-    "sequence": ("send", "Sequence"),
-    "workflow": ("zap", "Workflow"),
+    "note": ("sticky-note", L("Note")),
+    "call": ("phone", L("Call")),
+    "meeting": ("calendar", L("Meeting")),
+    "email_sent": ("send", L("Email sent")),
+    "email_reply": ("reply", L("Reply")),
+    "task": ("list-checks", L("Task")),
+    "task_done": ("circle-check", L("Task done")),
+    "deal": ("dollar-sign", L("Deal")),
+    "deal_stage": ("arrow-right", L("Stage change")),
+    "sequence": ("send", L("Sequence")),
+    "workflow": ("zap", L("Workflow")),
 }
 CONVERSATION_FILTERS: list[tuple[str, str, tuple[str, ...]]] = [
-    ("all", "All", ("note", "call", "meeting", "email_sent", "email_reply")),
-    ("note", "Notes", ("note",)),
-    ("call", "Calls", ("call",)),
-    ("meeting", "Meetings", ("meeting",)),
-    ("email", "Emails", ("email_sent", "email_reply")),
+    ("all", L("All"), ("note", "call", "meeting", "email_sent", "email_reply")),
+    ("note", L("Notes"), ("note",)),
+    ("call", L("Calls"), ("call",)),
+    ("meeting", L("Meetings"), ("meeting",)),
+    ("email", L("Emails"), ("email_sent", "email_reply")),
 ]
 BOOKING_KEY = "booking_url"
 
@@ -114,8 +116,10 @@ def money(amount: float | None, currency: str | None = "EUR") -> str:
     if amount is None:
         return "—"
     cur = (currency or "EUR").upper()
-    num = f"{amount:,.0f}" if float(amount).is_integer() else f"{amount:,.2f}"
+    num = i18n.number(amount, 0 if float(amount).is_integer() else 2)
     sym = SYMBOLS.get(cur)
+    if i18n.current() == "fr":
+        return f"{num}\u00a0{sym or cur}"
     return f"{sym}{num}" if sym else f"{num} {cur}"
 
 
@@ -128,7 +132,7 @@ def totals_label(by_currency: dict[str, float] | None) -> str:
 def when_label(dt: datetime | None) -> str:
     if not dt:
         return ""
-    return f"{dt.strftime('%a')} {dt.day} {dt.strftime('%b')} {dt.year} · {dt.strftime('%H:%M')}"
+    return i18n.date(dt, f"%a {dt.day} %b %Y · %H:%M")
 
 
 def duration_label(seconds: int | None) -> str:
@@ -140,7 +144,7 @@ def duration_label(seconds: int | None) -> str:
 
 
 def day_label(d: date | None) -> str:
-    return f"{d.day} {d.strftime('%b %Y')}" if d else "—"
+    return i18n.date(d, f"{d.day} %b %Y") if d else "—"
 
 
 def tel(phone: str | None) -> str:
@@ -148,7 +152,8 @@ def tel(phone: str | None) -> str:
 
 
 def _hours(minutes: int) -> str:
-    return f"{minutes} min" if minutes < 60 else f"{minutes / 60:g} h"
+    hours = i18n.number(minutes / 60, 1 if minutes % 60 else 0)
+    return f"{minutes} min" if minutes < 60 else f"{hours} h"
 
 
 templates.env.globals.update(
@@ -741,7 +746,7 @@ def deal_new(
     chosen = next((s for s in stages if s.id == stage_id), first_open)
     name = ""
     if ctx["ref"]["company_name"]:
-        name = f"{ctx['ref']['company_name']} deal"
+        name = i18n.message(f"{ctx['ref']['company_name']} deal")
     return templates.TemplateResponse(
         request,
         "_pipeline_deal_new.html",
@@ -851,7 +856,9 @@ async def deal_move(deal_id: str, request: Request, _: None = Depends(csrf)) -> 
     stage = pl.get_stage(stage_id)
     if deal is None or stage is None or stage.archived:
         if wants_json:
-            return JSONResponse({"ok": False, "error": "Deal or stage not found."}, status_code=404)
+            return JSONResponse(
+                {"ok": False, "error": i18n.tr("Deal or stage not found.")}, status_code=404
+            )
         return reply(request, "Deal or stage not found.", back, kind="error")
     result = pl.move_deal(deal_id, stage_id, position)
     assert result is not None
@@ -865,7 +872,7 @@ async def deal_move(deal_id: str, request: Request, _: None = Depends(csrf)) -> 
                 "ok": True,
                 "deal_id": deal_id,
                 "stage_id": stage_id,
-                "stage": stage.name,
+                "stage": i18n.tr(stage.name),
                 "previous_stage_id": previous_id,
                 "changed": previous_id != stage_id,
                 "probability": moved.probability,
@@ -908,9 +915,9 @@ def settings_sections() -> list[tuple[str, str, str, str]]:
 
         base = list(SETTINGS_SECTIONS)
     except Exception:
-        base = [("overview", "/settings", "Workspace overview", "house")]
+        base = [("overview", "/settings", L("Workspace overview"), "house")]
     if not any(s[0] == "deal-stages" for s in base):
-        base.append(("deal-stages", "/settings/deal-stages", "Deal stages", "kanban"))
+        base.append(("deal-stages", "/settings/deal-stages", L("Deal stages"), "kanban"))
     return base
 
 
@@ -1041,7 +1048,7 @@ def meeting_new(
         {
             **ctx,
             "start": next_hour().strftime("%Y-%m-%dT%H:%M"),
-            "suggested_title": f"Meeting with {who}" if who else "",
+            "suggested_title": i18n.message(f"Meeting with {who}") if who else "",
         },
     )
 
@@ -1227,15 +1234,15 @@ def calling_list(request: Request, q: str, only: str) -> list[dict[str, Any]]:
         phone, source = None, ""
         own = getattr(p, "phone", None)
         if own:
-            phone, source = str(own), "Person"
+            phone, source = str(own), L("Person")
         elif typed.get(p.id):
-            phone, source = typed[p.id], "Added by you"
+            phone, source = typed[p.id], L("Added by you")
         elif last.get(p.id) and last[p.id].phone:
-            phone, source = last[p.id].phone, "Last call"
+            phone, source = last[p.id].phone, L("Last call")
         else:
             cp = company_phone(request, p.company_id, memo)
             if cp:
-                phone, source = cp, "Company"
+                phone, source = cp, L("Company")
         rows.append(
             {
                 "p": p,
@@ -1462,7 +1469,7 @@ def thread_list(request: Request, kinds: list[str], q: str) -> list[dict[str, An
                 id=ident,
                 name=person.full_name
                 if person
-                else (t["last"].meta.get("person") or "Unknown person"),
+                else (t["last"].meta.get("person") or L("Unknown person")),
                 sub=" · ".join(
                     x
                     for x in ((person.title if person else None), company.name if company else None)
@@ -1476,8 +1483,8 @@ def thread_list(request: Request, kinds: list[str], q: str) -> list[dict[str, An
                 id=ident,
                 name=company.name
                 if company
-                else (t["last"].meta.get("company") or "Unknown company"),
-                sub="Company",
+                else (t["last"].meta.get("company") or L("Unknown company")),
+                sub=L("Company"),
             )
         if needle and needle not in t["name"].lower() and needle not in t["sub"].lower():
             if not any(needle in x for x in t["texts"]):

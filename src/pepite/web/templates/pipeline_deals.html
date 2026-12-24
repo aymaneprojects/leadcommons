@@ -20,7 +20,7 @@
     <input type="hidden" name="view" value="{{ view }}">
     <label class="pl-search">{{ pi("search", "sm") }}<span class="sr-only">Search deals</span><input type="search" name="q" value="{{ q }}" placeholder="Search deals, companies, contacts" autocomplete="off"></label>
     {% if view == "table" %}
-    <label class="pl-sel"><span class="sr-only">Stage</span><select name="stage" onchange="this.form.requestSubmit()"><option value="">All stages</option>{% for s in stages %}<option value="{{ s.id }}"{% if s.id == stage_filter %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+    <label class="pl-sel"><span class="sr-only">Stage</span><select name="stage" onchange="this.form.requestSubmit()"><option value="">All stages</option>{% for s in stages %}<option value="{{ s.id }}"{% if s.id == stage_filter %} selected{% endif %}>{{ s.name|tr }}</option>{% endfor %}</select></label>
     {% endif %}
     <button class="btn" type="submit">Search</button>
     {% if q or stage_filter %}<a class="btn ghost" href="/deals?view={{ view }}">Clear</a>{% endif %}
@@ -33,9 +33,9 @@
   {% elif view == "board" %}
   <div class="pl-board" id="pl-board" aria-label="Deal board">
     {% for col in columns %}
-    <section class="pl-col kind-{{ col.stage.kind }}" data-stage-id="{{ col.stage.id }}" aria-label="{{ col.stage.name }}">
+    <section class="pl-col kind-{{ col.stage.kind }}" data-stage-id="{{ col.stage.id }}" aria-label="{{ col.stage.name|tr }}">
       <header class="pl-col-head">
-        <div class="pl-col-title"><h2>{{ col.stage.name }}</h2><span class="chip plain" data-count>{{ col.count }}</span></div>
+        <div class="pl-col-title"><h2>{{ col.stage.name|tr }}</h2><span class="chip plain" data-count>{{ col.count }}</span></div>
         <div class="pl-col-total mono" data-total>{{ pl_totals(col.total) }}</div>
       </header>
       <div class="pl-col-body" data-dropzone>
@@ -66,7 +66,7 @@
         <td>
           <form class="pl-inline" method="post" action="/deals/{{ d.id }}/move"><input type="hidden" name="next" value="{{ current_url }}">
             <label class="sr-only" for="st-{{ d.id }}">Stage of {{ d.name }}</label>
-            <select id="st-{{ d.id }}" name="stage_id" class="pl-stage-select {{ st.kind if st else '' }}" onchange="this.form.requestSubmit()">{% for s in stages %}<option value="{{ s.id }}"{% if s.id == d.stage_id %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+            <select id="st-{{ d.id }}" name="stage_id" class="pl-stage-select {{ st.kind if st else '' }}" onchange="this.form.requestSubmit()">{% for s in stages %}<option value="{{ s.id }}"{% if s.id == d.stage_id %} selected{% endif %}>{{ s.name|tr }}</option>{% endfor %}</select>
             <button class="btn sm nojs-only" type="submit">Move</button>
           </form>
         </td>

@@ -39,12 +39,12 @@
       doc.body.appendChild(host);
       if (window.htmx) window.htmx.process(host);
       var dlg = $("dialog", host);
-      if (!dlg) { host.remove(); toast("Nothing to show here.", "info"); return; }
+      if (!dlg) { host.remove(); toast(T("Nothing to show here."), "info"); return; }
       dlg.setAttribute("data-pl-opened", "1"); /* pipeline.js: already handled here */
       dlg.addEventListener("close", function () { setTimeout(function () { host.remove(); }, 0); });
       openDialog(dlg);
     }).catch(function (status) {
-      toast(status === 404 ? "This is not available." : "Could not open it (" + status + ").", "error");
+      toast(status === 404 ? T("This is not available.") : T("Could not open it ({0}).", status), "error");
     }).then(function () { if (trigger) trigger.removeAttribute("aria-busy"); });
   }
   /* dialogs inserted by other features' loaders */
@@ -79,7 +79,7 @@
       if (el) {
         el.hidden = !el.hidden;
         tog.setAttribute("aria-expanded", String(!el.hidden));
-        var lab = $("span", tog); if (lab) lab.textContent = el.hidden ? "Show filters" : "Hide filters";
+        var lab = $("span", tog); if (lab) lab.textContent = el.hidden ? T("Show filters") : T("Hide filters");
       }
       return;
     }
@@ -165,7 +165,7 @@
   /* ---------------------------------------------------------------- live people search */
   function load(el, url) {
     get(url).then(function (html) { el.innerHTML = html; countSelected(el.closest("dialog") || doc); })
-      .catch(function () { el.innerHTML = '<p class="eg-dim">Could not load the list.</p>'; });
+      .catch(function () { el.innerHTML = '<p class="eg-dim">' + T("Could not load the list.") + "</p>"; });
   }
   var liveTimers = new WeakMap();
   function liveSearch(input) {
@@ -180,7 +180,8 @@
   function countSelected(root) {
     if (!root) return;
     var out = $("[data-eg-selcount]", root);
-    if (out) out.textContent = $$("input[name=ids]:checked", root).length + " selected";
+    var n = $$("input[name=ids]:checked", root).length;
+    if (out) out.textContent = n === 1 ? T("1 selected") : T("{0} selected", n);
   }
 
   /* ---------------------------------------------------------------- step preview */
@@ -194,7 +195,7 @@
     var url = "/sequences/" + pane.getAttribute("data-seq") + "/preview?step_id=" + encodeURIComponent(step.value) +
       "&person_id=" + encodeURIComponent(person ? person.value : "");
     get(url).then(function (html) { body.innerHTML = html; localizeTimes(body); })
-      .catch(function () { body.innerHTML = '<p class="eg-dim">The preview is not available.</p>'; });
+      .catch(function () { body.innerHTML = '<p class="eg-dim">' + T("The preview is not available.") + "</p>"; });
   }
 
   /* ---------------------------------------------------------------- mailbox form */
@@ -241,7 +242,7 @@
   /* ---------------------------------------------------------------- times in local time */
   function localizeTimes(root) {
     var fmt;
-    try { fmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (err) { return; }
+    try { fmt = new Intl.DateTimeFormat(doc.documentElement.lang === "fr" ? "fr" : undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (err) { return; }
     $$("time[data-eg-time]", root).forEach(function (el) {
       var d = new Date(el.getAttribute("datetime")); if (isNaN(d)) return;
       el.title = fmt.format(d);

@@ -235,7 +235,8 @@
 </dialog>
 {% block dialogs %}{% endblock %}
 <script src="/static/vendor/htmx.min.js"></script>
-<script src="/static/js/app.js"></script>
+{% if ui_lang() != "en" %}<script>window.I18N = {{ js_catalog(ui_lang())|tojson }};</script>
+{% endif %}<script src="/static/js/app.js"></script>
 <script src="/static/js/search.js"></script>
 <script src="/static/js/shell.js"></script>
 <script src="/static/js/engage.js"></script>

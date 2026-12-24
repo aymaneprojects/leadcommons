@@ -6,7 +6,7 @@
 <div class="eg-set">
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/settings/mailboxes">Mailboxes</a>{{ eic("chevron-right", "sm") }}<span aria-current="page">{{ m.from_email if m else "Connect a mailbox" }}</span></nav>
 <div class="eg-set-head"><div class="eg-set-title"><h1 class="set-h1">{{ "Edit mailbox" if m else "Connect a mailbox" }}</h1></div></div>
-{% if demo %}<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason }} Passwords are never stored in the public demo.</span></div>{% endif %}
+{% if demo %}<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason|msg }} Passwords are never stored in the public demo.</span></div>{% endif %}
 
 <form class="eg-form" method="post" action="{{ '/settings/mailboxes/' ~ m.id if m else '/settings/mailboxes' }}" autocomplete="off">
   {% if not m %}

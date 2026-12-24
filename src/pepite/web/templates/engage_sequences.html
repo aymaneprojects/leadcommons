@@ -11,7 +11,7 @@
       <summary class="btn primary icon-only" aria-label="Other ways to create a sequence">{{ eic("chevron-down", "sm") }}</summary>
       <div class="menu eg-menu">
         {% if ai_off %}
-        <span class="menu-item" aria-disabled="true" title="{{ ai_off }}" data-tip="{{ ai_off }}">{{ eic("sparkles", "sm") }}<span><b>Draft with AI</b><small>{{ ai_off }}</small></span></span>
+        <span class="menu-item" aria-disabled="true" title="{{ ai_off|msg }}" data-tip="{{ ai_off|msg }}">{{ eic("sparkles", "sm") }}<span><b>Draft with AI</b><small>{{ ai_off|msg }}</small></span></span>
         {% else %}
         <button class="menu-item" type="button" data-open-dialog="eg-ai-seq">{{ eic("sparkles", "sm") }}<span><b>Draft with AI</b><small>Describe the goal; your model writes the steps.</small></span></button>
         {% endif %}
@@ -51,7 +51,7 @@
     <p>Reach the people you prospect with a series of emails, calls and tasks that runs on a schedule and stops when they answer.</p>
     <div class="eg-hero-actions">
       {% if ai_off %}
-      <button class="btn" type="button" disabled aria-disabled="true" title="{{ ai_off }}" data-tip="{{ ai_off }}">{{ eic("sparkles", "sm") }}<span>Draft with AI</span></button>
+      <button class="btn" type="button" disabled aria-disabled="true" title="{{ ai_off|msg }}" data-tip="{{ ai_off|msg }}">{{ eic("sparkles", "sm") }}<span>Draft with AI</span></button>
       {% else %}
       <button class="btn" type="button" data-open-dialog="eg-ai-seq">{{ eic("sparkles", "sm") }}<span>Draft with AI</span></button>
       {% endif %}

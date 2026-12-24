@@ -38,7 +38,7 @@
 
 <div class="eg-stats" aria-label="Contacts by status">
   <span><b>{{ enrolled }}</b> enrolled</span>
-  {% for k in ("active", "paused", "replied", "finished", "bounced", "unsubscribed") %}<a href="/sequences/{{ seq.id }}?tab=contacts&cstatus={{ k }}"><b>{{ counts[k] }}</b> {{ eg_contact_status[k]|lower }}</a>{% endfor %}
+  {% for k in ("active", "paused", "replied", "finished", "bounced", "unsubscribed") %}<a href="/sequences/{{ seq.id }}?tab=contacts&cstatus={{ k }}"><b>{{ counts[k] }}</b> {{ eg_contact_status[k]|tr|lower }}</a>{% endfor %}
 </div>
 
 <nav class="tabs eg-tabs" role="tablist" aria-label="Sequence sections">
@@ -67,8 +67,8 @@
             <button type="button" class="btn ghost icon-only sm" data-eg-preview-step="{{ st.id }}" title="Preview this step" aria-label="Preview step {{ loop.index }}">{{ eic("eye", "sm") }}</button>
             {{ post_btn("/sequences/" ~ seq.id ~ "/steps/" ~ st.id ~ "/move", "", "arrow-up", "btn ghost icon-only sm", {"dir": "up"}, "Move up", disabled=loop.first) }}
             {{ post_btn("/sequences/" ~ seq.id ~ "/steps/" ~ st.id ~ "/move", "", "arrow-down", "btn ghost icon-only sm", {"dir": "down"}, "Move down", disabled=loop.last) }}
-            {{ dlg_link("/partials/sequence-step?sequence_id=" ~ seq.id ~ "&step_id=" ~ st.id, "", "pencil", "btn ghost icon-only sm", "Edit step " ~ loop.index) }}
-            {{ post_btn("/sequences/" ~ seq.id ~ "/steps/" ~ st.id ~ "/delete", "", "trash-2", "btn ghost icon-only sm", {}, "Delete step " ~ loop.index, "Delete step " ~ loop.index ~ "?") }}
+            {{ dlg_link("/partials/sequence-step?sequence_id=" ~ seq.id ~ "&step_id=" ~ st.id, "", "pencil", "btn ghost icon-only sm", ("Edit step " ~ loop.index)|msg) }}
+            {{ post_btn("/sequences/" ~ seq.id ~ "/steps/" ~ st.id ~ "/delete", "", "trash-2", "btn ghost icon-only sm", {}, ("Delete step " ~ loop.index)|msg, ("Delete step " ~ loop.index ~ "?")|msg) }}
           </div>
         </div>
         <a class="eg-step-body" href="/partials/sequence-step?sequence_id={{ seq.id }}&step_id={{ st.id }}" data-eg-dialog="/partials/sequence-step?sequence_id={{ seq.id }}&step_id={{ st.id }}">

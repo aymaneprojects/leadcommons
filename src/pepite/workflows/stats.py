@@ -16,11 +16,18 @@ from markupsafe import Markup, escape
 from sqlalchemy import Engine, inspect, text
 
 from pepite.models import utcnow
+from pepite.web import i18n
+from pepite.web.i18n import L
 
 log = logging.getLogger(__name__)
 
 RANGES = {"7": 7, "30": 30, "90": 90, "all": 0}
-RANGE_LABELS = {"7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days", "all": "All time"}
+RANGE_LABELS = {
+    "7": L("Last 7 days"),
+    "30": L("Last 30 days"),
+    "90": L("Last 90 days"),
+    "all": L("All time"),
+}
 
 
 def parse_range(value: str | None) -> str:
@@ -248,6 +255,11 @@ def _pct(part: int | None, whole: int | None) -> float | None:
 _W, _H = 640, 160
 
 
+def _axis(iso: str) -> str:
+    """2026-12-24 -> 12-24 in English, 24/12 in French."""
+    return f"{iso[8:10]}/{iso[5:7]}" if i18n.current() == "fr" else iso[5:]
+
+
 def svg_line(series: list[tuple[str, int]], label: str) -> Markup:
     """Area line chart of one daily series. Empty or all-zero series draw a flat baseline."""
     if not series:
@@ -276,9 +288,9 @@ def svg_line(series: list[tuple[str, int]], label: str) -> Markup:
     labels = []
     for i in sorted({0, n // 2, n - 1}):
         labels.append(
-            f'<text x="{x(i):.1f}" y="{_H - 6}" text-anchor="middle">{escape(series[i][0][5:])}</text>'
+            f'<text x="{x(i):.1f}" y="{_H - 6}" text-anchor="middle">{escape(_axis(series[i][0]))}</text>'
         )
-    total = sum(v for _, v in series)
+    total_label = i18n.t("{n} in total", n=sum(v for _, v in series))
     dots = "".join(
         f'<circle cx="{x(i):.1f}" cy="{y(v):.1f}" r="2.4" class="dot"><title>{escape(d)}: {v}</title></circle>'
         for i, (d, v) in enumerate(series)
@@ -286,7 +298,7 @@ def svg_line(series: list[tuple[str, int]], label: str) -> Markup:
     )
     return Markup(
         f'<svg class="chart" viewBox="0 0 {_W} {_H}" role="img" aria-label="{escape(label)}, '
-        f'{total} in total">{"".join(ticks)}<polygon points="{area}" class="area"/>'
+        f'{escape(total_label)}">{"".join(ticks)}<polygon points="{area}" class="area"/>'
         f'<polyline points="{pts}" class="line"/>{dots}{"".join(labels)}</svg>'
     )
 
@@ -303,7 +315,7 @@ def svg_bars(items: list[tuple[str, float, str]], label: str, *, money: str = ""
     for i, (name, v, tone) in enumerate(items):
         yy = i * row_h + 2
         w = max(iw * v / top, 2 if v else 0)
-        shown = f"{money}{v:,.0f}" if money else f"{int(v):,}"
+        name, shown = i18n.tr(name), money + i18n.number(v)
         rows.append(
             f'<text x="0" y="{yy + 17}" class="lab">{escape(name[:22])}</text>'
             f'<rect x="{label_w}" y="{yy + 4}" width="{iw}" height="14" rx="4" class="track"/>'

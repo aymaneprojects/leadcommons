@@ -62,7 +62,7 @@ SCAN_BATCH = 500
 
 
 def _fmt_date(dt: datetime | None) -> str:
-    return dt.strftime("%Y-%m-%d") if dt else ""
+    return i18n.date(dt)
 
 
 def _ago(dt: datetime | None) -> str:
@@ -70,12 +70,12 @@ def _ago(dt: datetime | None) -> str:
         return ""
     secs = int((utcnow() - dt).total_seconds()) if dt.tzinfo else 0
     if secs < 60:
-        return "just now"
+        return i18n.tr("just now")
     if secs < 3600:
-        return f"{secs // 60} min ago"
+        return i18n.t("{n} min ago", n=secs // 60)
     if secs < 86400:
-        return f"{secs // 3600} h ago"
-    return f"{secs // 86400} d ago"
+        return i18n.t("{n} h ago", n=secs // 3600)
+    return i18n.t("{n} d ago", n=secs // 86400)
 
 
 _seniority_label = sf.seniority_label
@@ -89,7 +89,7 @@ templates.env.globals.update(
     seniority_label=_seniority_label,
     status_label=_status_label,
     country_name=lambda c: COUNTRIES.get(c or "", c or ""),
-    fmt_int=lambda n: f"{int(n or 0):,}",
+    fmt_int=lambda n: i18n.number(int(n or 0)),
 )
 
 
@@ -257,7 +257,7 @@ def onboarding(request: Request) -> list[dict[str, Any]]:
         ),
     ]
     out = [
-        {"key": k, "done": d, "verb": v, "text": t, "label": lb, "href": h}
+        {"key": k, "done": d, "verb": L(v), "text": L(t), "label": L(lb), "href": h}
         for k, d, v, t, lb, h in tasks
     ]
     first = next((r for r in out if not r["done"]), None)
@@ -294,9 +294,9 @@ def not_found(request: Request, what: str) -> Response:
         "soon.html",
         status=404,
         active="",
-        title=f"{what} not found",
+        title=L(f"{what} not found"),
         ico="circle-alert",
-        blurb="It may have been removed, or the link is wrong.",
+        blurb=L("It may have been removed, or the link is wrong."),
         soon=False,
     )
 
@@ -1296,7 +1296,7 @@ def completeness(checks: list[tuple[str, bool]]) -> dict[str, Any]:
         "value": value,
         "label": label,
         "tone": tone,
-        "rows": [(L(name), L("Yes" if ok else "Missing")) for name, ok in checks],
+        "rows": [(L(name), L(L("Yes") if ok else L("Missing"))) for name, ok in checks],
     }
 
 
@@ -1441,7 +1441,7 @@ async def person_new(
             person.id,
             EmailCandidate(email, EmailStatus.UNKNOWN, 0, None, {"source": "entered by hand"}),
         )
-    msg = f"Added {name}." + ("" if email else " Use Find email to look for an address.")
+    msg = f"Added {name}." + ("" if email else L(" Use Find email to look for an address."))
     if is_htmx(request):
         return Response(
             status_code=200,
@@ -1760,7 +1760,7 @@ def ask_model(instruction: str, record: str, mode: str) -> str:
     """One OpenAI-compatible chat call for one row. Never raises: returns an error text."""
     cfg = llm_config()
     if cfg is None:
-        return "No model configured"
+        return i18n.tr("No model configured")
     base, model, key = cfg
     body = {
         "model": model,
@@ -1774,7 +1774,9 @@ def ask_model(instruction: str, record: str, mode: str) -> str:
     try:
         resp = httpx.post(f"{base}/chat/completions", json=body, headers=headers, timeout=30.0)
         resp.raise_for_status()
-        return str(resp.json()["choices"][0]["message"]["content"]).strip()[:400] or "Unknown"
+        return str(resp.json()["choices"][0]["message"]["content"]).strip()[:400] or i18n.tr(
+            "Unknown"
+        )
     except Exception as exc:
         return f"Model error ({type(exc).__name__})"
 
@@ -1836,10 +1838,10 @@ async def bulk_ai_prompt(
 ) -> Response:
     """Run a prompt on the selected rows; the page shows the answers as a temporary column."""
     if is_demo(request):
-        return JSONResponse({"error": DEMO_REASON}, status_code=403)
+        return JSONResponse({"error": i18n.tr(DEMO_REASON)}, status_code=403)
     if llm_config() is None:
         return JSONResponse(
-            {"error": "No model configured. Set PEPITE_LLM_URL and PEPITE_LLM_MODEL."},
+            {"error": i18n.tr("No model configured. Set PEPITE_LLM_URL and PEPITE_LLM_MODEL.")},
             status_code=400,
         )
     form = await form_values(request)
@@ -1847,7 +1849,9 @@ async def bulk_ai_prompt(
     instruction = str(form.get("prompt") or "").strip()[:500]
     ids = form_ids(form)[:AI_MAX_ROWS]
     if not instruction or not ids:
-        return JSONResponse({"error": "Select rows and write a prompt first."}, status_code=400)
+        return JSONResponse(
+            {"error": i18n.tr("Select rows and write a prompt first.")}, status_code=400
+        )
     mode = "formula" if form.get("mode") == "formula" else "prompt"
     answers = await run_in_threadpool(run_ai_rows, kind, ids, instruction, mode, search, store)
     return JSONResponse({"answers": answers, "title": instruction[:40]})
@@ -1863,8 +1867,11 @@ def csv_cell(value: Any) -> str:
 
 def csv_response(rows: list[list[Any]], header: list[str], filename: str) -> Response:
     buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow(header)
+    french = i18n.current() == "fr"
+    if french:  # what Excel needs in French to show accents and columns
+        buf.write("\ufeff")
+    w = csv.writer(buf, delimiter=";" if french else ",")
+    w.writerow(i18n.tr(",".join(header)).split(","))
     for r in rows:
         w.writerow([csv_cell(c) for c in r])
     return Response(
@@ -1916,9 +1923,13 @@ def people_rows(store: Any, ids: list[str]) -> list[list[Any]]:
             if store.is_suppressed(best.address) or (
                 person.company_domain and store.is_suppressed(person.company_domain)
             ):
-                status = "suppressed"
+                status = i18n.tr("suppressed")
             else:
-                email, status, conf = best.address, best.status.value, best.confidence
+                email, status, conf = (
+                    best.address,
+                    i18n.tr(best.status.value),
+                    best.confidence,
+                )
         rows.append(
             [
                 person.full_name,
@@ -1946,7 +1957,7 @@ def company_rows(search: Any, store: Any, ids: list[str]) -> list[list[Any]]:
                     c.domain,
                     c.country,
                     c.city,
-                    c.industry_label or c.industry,
+                    i18n.tr(c.industry_label or c.industry or ""),
                     c.size_range,
                     c.registry_ids.get("lei"),
                     c.registry_ids.get("wikidata"),
@@ -2382,8 +2393,9 @@ async def bulk_save(request: Request, _: None = Depends(csrf)) -> Response:
             return done(request, "That list does not exist any more.", back, "error")
         list_name = match.name
     elif kind == "people":  # people are saved by being in a list: use the default one
-        list_name = results.DEFAULT_LIST_NAME[kind]
-        found = next((li for li in store.lists(kind) if li.name == list_name), None)
+        default = results.DEFAULT_LIST_NAME[kind]
+        list_name = i18n.tr(default)
+        found = next((li for li in store.lists(kind) if li.name in (default, list_name)), None)
         list_id = found.id if found else store.create_list(list_name, kind)
     if list_id:
         add_records(request, list_id, kind, kept, auto=False)
@@ -2493,7 +2505,7 @@ async def opt_out_submit(
                 "request": request,
                 "state": "form",
                 "value": raw[:254],
-                "error": "Please enter a valid email address or domain.",
+                "error": L("Please enter a valid email address or domain."),
             },
             status_code=400,
         )

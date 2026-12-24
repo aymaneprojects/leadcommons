@@ -28,10 +28,10 @@
         a.hidden = !q;
         if (q) {
           if (kind === "assistant") {
-            $(".pal-label", a).textContent = "Ask the Assistant: " + q;
+            $(".pal-label", a).textContent = T("Ask the Assistant: {0}", q);
             a.setAttribute("href", "/assistant?prompt=" + encodeURIComponent(q));
           } else {
-            $(".pal-label", a).textContent = (kind === "companies" ? "Search companies for “" : "Search people for “") + q + "”";
+            $(".pal-label", a).textContent = kind === "companies" ? T("Search companies for “{0}”", q) : T("Search people for “{0}”", q);
             a.setAttribute("href", "/" + kind + "?q=" + encodeURIComponent(q));
           }
         }
@@ -167,7 +167,7 @@
     var empty = $("[data-notif-empty]", nlist); if (empty) empty.hidden = shown > 0;
     showTab(notifTab);
     if (nbadge) nbadge.hidden = unread === 0;
-    if (nbtn) nbtn.setAttribute("aria-label", unread ? "Notifications, " + unread + " unread" : "Notifications");
+    if (nbtn) nbtn.setAttribute("aria-label", unread ? T("Notifications, {0} unread", unread) : T("Notifications"));
     var all = $("[data-notif-readall]");
     if (all) all.disabled = unread === 0;
   }

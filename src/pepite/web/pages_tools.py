@@ -18,10 +18,11 @@ from markupsafe import Markup, escape
 
 from pepite import workflows
 from pepite.ai.assistant import COMMANDS, STARTERS, Assistant
-from pepite.config import Settings
 from pepite.models import SIZE_RANGES, EmailStatus, Seniority
 from pepite.store.tools import ToolsRepo, repo_for
+from pepite.web import i18n
 from pepite.web.deps import get_store, templates
+from pepite.web.i18n import L
 from pepite.web.pages import (
     COUNTRIES,
     csrf,
@@ -38,7 +39,15 @@ from pepite.workflows import engine, stats, webhooks
 
 router = APIRouter()
 
-WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+WEEKDAYS = [
+    L("Monday"),
+    L("Tuesday"),
+    L("Wednesday"),
+    L("Thursday"),
+    L("Friday"),
+    L("Saturday"),
+    L("Sunday"),
+]
 MCP_DOC = "https://github.com/aymaneprojects/leadcommons/blob/main/docs/mcp.md"
 API_DOCS = "/api/docs"
 
@@ -265,7 +274,7 @@ def mcp_card_dismiss(request: Request, _: None = Depends(csrf)) -> Response:
 
 TEMPLATES = {
     "list-new-matches": {
-        "name": "Add new matches of a search to a list",
+        "name": L("Add new matches of a search to a list"),
         "trigger": {
             "type": "schedule",
             "frequency": "daily",
@@ -276,15 +285,15 @@ TEMPLATES = {
         "actions": [{"type": "add_to_list", "list_id": ""}],
     },
     "reply-notify": {
-        "name": "Tell me when someone replies",
+        "name": L("Tell me when someone replies"),
         "trigger": {"type": "event", "event": "email_replied"},
-        "actions": [{"type": "notify", "message": "{name} replied. Open the conversation."}],
+        "actions": [{"type": "notify", "message": L("{name} replied. Open the conversation.")}],
     },
     "email-task": {
-        "name": "Create a task when an email is found",
+        "name": L("Create a task when an email is found"),
         "trigger": {"type": "event", "event": "email_found"},
         "conditions": [{"field": "email_status", "op": "is", "value": "valid"}],
-        "actions": [{"type": "create_task", "title": "Email {name} ({company})", "due_days": 1}],
+        "actions": [{"type": "create_task", "title": L("Email {name} ({company})"), "due_days": 1}],
     },
 }
 
@@ -324,14 +333,18 @@ def _builder_ctx(
         lists = [{"id": li.id, "name": li.name, "kind": li.kind} for li in store.lists()]
     except Exception:
         lists = []
-    seniorities = [(s.value, s.value.replace("_", " ")) for s in Seniority]
+    seniorities = [(s.value, i18n.tr(s.value.replace("_", " "))) for s in Seniority]
     config = {
         "fields": {
-            k: {"label": v[0], "ops": [[o, engine.OPERATORS[o]] for o in v[1]], "kind": v[2]}
+            k: {
+                "label": i18n.tr(v[0]),
+                "ops": [[o, i18n.tr(engine.OPERATORS[o])] for o in v[1]],
+                "kind": v[2],
+            }
             for k, v in engine.FIELDS.items()
         },
-        "actions": {k: {"label": v[0], "needs": v[1]} for k, v in engine.ACTIONS.items()},
-        "countries": sorted(COUNTRIES.items(), key=lambda kv: kv[1]),
+        "actions": {k: {"label": i18n.tr(v[0]), "needs": v[1]} for k, v in engine.ACTIONS.items()},
+        "countries": sorted(((k, i18n.tr(v)) for k, v in COUNTRIES.items()), key=lambda kv: kv[1]),
         "sizes": list(SIZE_RANGES),
         "seniorities": seniorities,
         "statuses": [s.value for s in EmailStatus],
@@ -397,17 +410,22 @@ def describe_trigger(t: dict[str, Any]) -> str:
     if kind == "event":
         return workflows.EVENT_LABELS.get(str(t.get("event")), str(t.get("event")))
     if kind == "schedule":
-        when = f"{t.get('frequency', 'daily')} at {int(t.get('hour', 8)):02d}:00 UTC"
+        hour = f"{int(t.get('hour', 8)):02d}"
+        when = i18n.t("daily at {hour}:00 UTC", hour=hour)
         if t.get("frequency") == "weekly":
-            when = f"every {WEEKDAYS[min(6, int(t.get('weekday', 0)))]} at {int(t.get('hour', 8)):02d}:00 UTC"
-        return f"Saved {t.get('source', 'companies')} search, {when}"
-    return "Run by hand"
+            day = i18n.tr(WEEKDAYS[min(6, int(t.get("weekday", 0)))])
+            when = i18n.t("every {day} at {hour}:00 UTC", day=day, hour=hour)
+        people = t.get("source") == "people"
+        return i18n.t("Saved people search" if people else "Saved companies search") + f", {when}"
+    return L("Run by hand")
 
 
 def describe_action(a: dict[str, Any], list_names: dict[str, str]) -> str:
     label = engine.ACTIONS.get(str(a.get("type")), (str(a.get("type")),))[0]
     if a.get("type") == "add_to_list":
-        return f"{label}: {list_names.get(str(a.get('list_id')), 'unknown list')}"
+        return (
+            f"{i18n.tr(label)}: {list_names.get(str(a.get('list_id'))) or i18n.tr('unknown list')}"
+        )
     return label
 
 
@@ -417,7 +435,8 @@ def describe_condition(c: dict[str, Any], list_names: dict[str, str]) -> str:
     val = (
         list_names.get(str(c["value"]), c["value"]) if c.get("field") == "list" else c.get("value")
     )
-    return f"{label} {engine.OPERATORS.get(str(c.get('op')), c.get('op'))} {val}"
+    op = engine.OPERATORS.get(str(c.get("op")), str(c.get("op")))
+    return f"{i18n.tr(label)} {i18n.tr(op)} {val}"
 
 
 templates.env.globals.update(
@@ -449,7 +468,11 @@ def workflow_new(
             "source": source,
             "query": query.lstrip("?"),
         }
-        draft["name"] = draft["name"] or f"New {source} matching my search"
+        draft["name"] = draft["name"] or i18n.t(
+            "New people matching my search"
+            if source == "people"
+            else "New companies matching my search"
+        )
         if not draft["actions"] or draft["actions"] == [{"type": "add_to_list"}]:
             draft["actions"] = [{"type": "add_to_list"}]
     return render(
@@ -615,7 +638,7 @@ def workflow_run(wid: str, request: Request, _: None = Depends(csrf)) -> Respons
         return done(request, "That workflow does not exist.", "/workflows", "error")
     res = engine.run_now(request.app, wid)
     kind = "error" if res["status"] == "failed" else "ok"
-    msg = f"Ran “{wf.name}”: {res['summary']}"
+    msg = f"Ran “{wf.name}”: {i18n.message(res['summary'])}"
     back = f"/workflows/{wid}#runs"
     if is_htmx(request):
         return Response(status_code=200, headers={**toast_headers(msg, kind), "HX-Refresh": "true"})
@@ -821,20 +844,20 @@ def api_token_revoke(tid: str, request: Request, _: None = Depends(csrf)) -> Res
 
 FALLBACK = {
     "sequences": (
-        "Sequences",
+        L("Sequences"),
         "send",
-        "Chain emails and tasks into a series that stops when people reply.",
+        L("Chain emails and tasks into a series that stops when people reply."),
     ),
-    "emails": ("Emails", "mail", "Every email you send and every reply, next to the person."),
-    "calls": ("Calls", "phone", "Log calls and follow-ups with the people you prospect."),
+    "emails": (L("Emails"), "mail", L("Every email you send and every reply, next to the person.")),
+    "calls": (L("Calls"), "phone", L("Log calls and follow-ups with the people you prospect.")),
     "tasks": (
-        "Tasks",
+        L("Tasks"),
         "square-check-big",
-        "Follow-ups and reminders tied to people and companies.",
+        L("Follow-ups and reminders tied to people and companies."),
     ),
-    "meetings": ("Meetings", "calendar", "Meetings booked with the people you prospect."),
-    "conversations": ("Conversations", "message-square", "Notes and replies, per person."),
-    "deals": ("Deals", "handshake", "A light pipeline from first contact to a close."),
+    "meetings": (L("Meetings"), "calendar", L("Meetings booked with the people you prospect.")),
+    "conversations": (L("Conversations"), "message-square", L("Notes and replies, per person.")),
+    "deals": (L("Deals"), "handshake", L("A light pipeline from first contact to a close.")),
 }
 
 
@@ -858,4 +881,4 @@ for _slug in FALLBACK:
     _fallback(_slug)
 
 
-__all__ = ["Settings", "get_store", "router", "urlencode"]
+__all__ = [L("Settings"), "get_store", "router", "urlencode"]

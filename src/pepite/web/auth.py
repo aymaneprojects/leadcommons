@@ -24,6 +24,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
+from pepite.web.i18n import L
+
 SCRYPT_N = 2**14
 SCRYPT_R = 8
 SCRYPT_P = 1
@@ -203,7 +205,7 @@ def install_auth(app: Any, settings: Any) -> None:
         next_url = safe_next(str(form.get("next") or "/"))
         ip = request.client.host if request.client else "unknown"
         if limiter.blocked(ip):
-            msg = "Too many attempts. Try again in a minute."
+            msg = L("Too many attempts. Try again in a minute.")
             return _render_login(request, msg, next_url, 429)
         ok = False
         if settings.password_hash:
@@ -212,7 +214,7 @@ def install_auth(app: Any, settings: Any) -> None:
             ok = hmac.compare_digest(password.encode(), settings.password.encode())
         if not ok:
             limiter.fail(ip)
-            return _render_login(request, "Incorrect password.", next_url, 401)
+            return _render_login(request, L("Incorrect password."), next_url, 401)
         limiter.reset(ip)
         request.session["auth"] = True
         return RedirectResponse(next_url, status_code=303)

@@ -14,7 +14,7 @@
       <button class="btn primary" type="submit">{{ icon("check") }} Save workflow</button>
     </div>
   </div>
-  {% if error %}<div class="notice error" role="alert">{{ error }}</div>{% endif %}
+  {% if error %}<div class="notice error" role="alert">{{ error|msg }}</div>{% endif %}
   {% if demo %}<div class="notice" role="note">Demo: you can save this workflow, but it will not crawl, send webhooks or run on a schedule here.</div>{% endif %}
   <noscript><div class="notice error">The workflow builder needs JavaScript.</div></noscript>
 
@@ -68,7 +68,7 @@
   <div class="wf-meta-row">
     <form method="post" action="/workflows/{{ wf_id }}/toggle"><input type="hidden" name="enabled" value="{{ 0 if wf.enabled else 1 }}"><input type="hidden" name="next" value="/workflows/{{ wf_id }}">
       <button class="btn" type="submit">{{ "Turn off" if wf.enabled else "Turn on" }}</button></form>
-    <span class="muted">This workflow is <b>{{ "on" if wf.enabled else "off" }}</b>.{% if wf.next_run_at and wf.enabled %} Next scheduled run {{ wf.next_run_at.strftime('%Y-%m-%d %H:%M') }} UTC.{% endif %}</span>
+    <span class="muted">This workflow is <b>{% if wf.enabled %}on{% else %}off{% endif %}</b>.{% if wf.next_run_at and wf.enabled %} Next scheduled run {{ wf.next_run_at|date('%Y-%m-%d %H:%M') }} UTC.{% endif %}</span>
     <span class="grow"></span>
     <form method="post" action="/workflows/{{ wf_id }}/delete" onsubmit="return confirm('Delete this workflow and its history?')"><button class="btn btn-danger" type="submit">{{ tic("trash-2", "sm") }} Delete</button></form>
   </div>

@@ -6,7 +6,7 @@
     <span class="eg-dim">{% if who %}for {{ who }}{% else %}sample contact{% endif %}</span>
   </div>
   {% if missing %}
-  <p class="eg-warn-line">{{ eic("triangle-alert", "sm") }} Empty for this contact: {% for m in missing %}<code>{{ '{{' ~ m ~ '}}' }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. Add a fallback like <code>{{ '{{first_name|there}}' }}</code>.</p>
+  <p class="eg-warn-line">{{ eic("triangle-alert", "sm") }} Empty for this contact: {% for m in missing %}<code>{{ '{{' ~ m ~ '}}' }}</code>{% if not loop.last %}, {% endif %}{% endfor %}. Add a fallback like <code>{{ '{{first_name|there}}'|tr }}</code>.</p>
   {% endif %}
   {% if step.is_email %}
     <div class="eg-mail-subj">{{ subject or "(no subject)" }}</div>

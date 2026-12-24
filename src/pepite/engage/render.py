@@ -73,7 +73,7 @@ def footer_text(cfg: dict[str, Any], unsubscribe_url: str) -> str:
         str(cfg.get("postal_address") or "").strip(),
     ]
     lines = [ln for ln in lines if ln]
-    lines.append(f"Unsubscribe: {unsubscribe_url}")
+    lines.append(f"{cfg.get('unsubscribe_label') or 'Unsubscribe'}: {unsubscribe_url}")
     return "\n".join(lines)
 
 

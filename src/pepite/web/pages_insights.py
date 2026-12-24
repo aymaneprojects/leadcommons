@@ -14,9 +14,10 @@ from fastapi.responses import HTMLResponse, Response
 
 from pepite import insights
 from pepite.models import Company, utcnow
+from pepite.web import i18n
 from pepite.web.deps import templates
 from pepite.web.i18n import L
-from pepite.web.pages import csrf
+from pepite.web.pages import _ago, csrf
 
 router = APIRouter()
 
@@ -45,14 +46,7 @@ def ins_ago(dt: datetime | None) -> str:
         return ""
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=utcnow().tzinfo)
-    secs = max(0, int((utcnow() - dt).total_seconds()))
-    if secs < 60:
-        return "just now"
-    if secs < 3600:
-        return f"{secs // 60} min ago"
-    if secs < 86400:
-        return f"{secs // 3600} h ago"
-    return f"{secs // 86400} d ago"
+    return _ago(dt)
 
 
 def ins_money(amount: float | None, currency: str | None) -> str:
@@ -60,10 +54,10 @@ def ins_money(amount: float | None, currency: str | None) -> str:
         return ""
     for limit, suffix in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")):
         if abs(amount) >= limit:
-            text = f"{amount / limit:.1f}".rstrip("0").rstrip(".") + suffix
+            text = i18n.number(amount / limit, 1).rstrip("0").rstrip(".,") + i18n.tr(suffix)
             break
     else:
-        text = f"{amount:,.0f}"
+        text = i18n.number(amount)
     return f"{text} {currency}" if currency else text
 
 

@@ -16,14 +16,14 @@
     </div>
     <div class="pl-drawer-sum">
       <b>{{ pl_money(deal.amount, deal.currency) }}</b>
-      {% if stage %}<span class="chip {{ 'ok' if stage.kind == 'won' else ('red' if stage.kind == 'lost' else '') }}">{{ stage.name }}</span>{% endif %}
+      {% if stage %}<span class="chip {{ 'ok' if stage.kind == 'won' else ('red' if stage.kind == 'lost' else '') }}">{{ stage.name|tr }}</span>{% endif %}
     </div>
   </header>
   <div class="pl-stagebar" role="group" aria-label="Move deal to a stage">
     {% for s in stages %}
     <form method="post" action="/deals/{{ deal.id }}/move" hx-post="/deals/{{ deal.id }}/move" hx-swap="none" hx-push-url="false" data-quiet>
       <input type="hidden" name="stage_id" value="{{ s.id }}"><input type="hidden" name="next" value="/deals/{{ deal.id }}">
-      <button type="submit" class="pl-stagebtn{% if s.id == deal.stage_id %} on{% endif %}"{% if s.id == deal.stage_id %} aria-current="true"{% endif %}>{{ s.name }}</button>
+      <button type="submit" class="pl-stagebtn{% if s.id == deal.stage_id %} on{% endif %}"{% if s.id == deal.stage_id %} aria-current="true"{% endif %}>{{ s.name|tr }}</button>
     </form>
     {% endfor %}
   </div>

@@ -243,6 +243,7 @@ class EngageLockRow(Base):
 DEFAULT_SETTINGS: dict[str, Any] = {
     "footer_text": "You are receiving this email because your work address is public. "
     "If you would rather not hear from me again, use the link below.",
+    "unsubscribe_label": "Unsubscribe",
     "postal_address": "",
     "default_delay_days": 3,
     "stop_on_reply": True,

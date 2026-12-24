@@ -37,7 +37,9 @@ from pepite.store.engage import (
     parse_days,
     repo_for,
 )
+from pepite.web import i18n
 from pepite.web.deps import get_search, get_settings, get_store, templates
+from pepite.web.i18n import L
 from pepite.web.pages import (
     csrf,
     form_ids,
@@ -59,18 +61,18 @@ def install_sender(app: Any) -> None:
     install(app)
 
 
-DAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+DAY_NAMES = (L("Mon"), L("Tue"), L("Wed"), L("Thu"), L("Fri"), L("Sat"), L("Sun"))
 GUIDE_URL = "https://github.com/aymaneprojects/leadcommons/blob/main/docs/engage.md"
 
 PROVIDERS: dict[str, dict[str, Any]] = {
     "gmail": {
-        "label": "Gmail / Google Workspace",
+        "label": L("Gmail / Google Workspace"),
         "smtp": ("smtp.gmail.com", 465, "ssl"),
         "imap": ("imap.gmail.com", 993, "ssl"),
-        "hint": "Turn on 2-step verification, then create an app password and paste it here.",
+        "hint": L("Turn on 2-step verification, then create an app password and paste it here."),
     },
     "outlook": {
-        "label": "Outlook / Microsoft 365",
+        "label": L("Outlook / Microsoft 365"),
         "smtp": ("smtp.office365.com", 587, "starttls"),
         "imap": ("outlook.office365.com", 993, "ssl"),
         "hint": "Your administrator may need to allow SMTP sign-in (SMTP AUTH) for this mailbox. "
@@ -80,162 +82,174 @@ PROVIDERS: dict[str, dict[str, Any]] = {
         "label": "Fastmail",
         "smtp": ("smtp.fastmail.com", 465, "ssl"),
         "imap": ("imap.fastmail.com", 993, "ssl"),
-        "hint": "Create an app password in Settings, Privacy & Security.",
+        "hint": L("Create an app password in Settings, Privacy & Security."),
     },
     "zoho": {
-        "label": "Zoho Mail",
+        "label": L("Zoho Mail"),
         "smtp": ("smtp.zoho.com", 465, "ssl"),
         "imap": ("imap.zoho.com", 993, "ssl"),
-        "hint": "Use an application-specific password if two-factor sign-in is on.",
+        "hint": L("Use an application-specific password if two-factor sign-in is on."),
     },
     "icloud": {
         "label": "iCloud Mail",
         "smtp": ("smtp.mail.me.com", 587, "starttls"),
         "imap": ("imap.mail.me.com", 993, "ssl"),
-        "hint": "Create an app-specific password for your Apple account.",
+        "hint": L("Create an app-specific password for your Apple account."),
     },
     "proton": {
-        "label": "Proton Mail (Bridge)",
+        "label": L("Proton Mail (Bridge)"),
         "smtp": ("127.0.0.1", 1025, "starttls"),
         "imap": ("127.0.0.1", 1143, "starttls"),
-        "hint": "Run Proton Mail Bridge on this machine and copy the password it shows.",
+        "hint": L("Run Proton Mail Bridge on this machine and copy the password it shows."),
     },
     "ovh": {
         "label": "OVHcloud",
         "smtp": ("ssl0.ovh.net", 465, "ssl"),
         "imap": ("ssl0.ovh.net", 993, "ssl"),
-        "hint": "Use the password of the email account itself.",
+        "hint": L("Use the password of the email account itself."),
     },
     "custom": {
-        "label": "Another provider",
+        "label": L("Another provider"),
         "smtp": ("", 587, "starttls"),
         "imap": ("", 993, "ssl"),
-        "hint": "Your provider's help pages list the SMTP and IMAP servers.",
+        "hint": L("Your provider's help pages list the SMTP and IMAP servers."),
     },
 }
 
 TEMPLATES: dict[str, dict[str, Any]] = {
     "blank": {
-        "label": "Blank sequence",
-        "lead": "Start empty and add your own steps.",
+        "label": L("Blank sequence"),
+        "lead": L("Start empty and add your own steps."),
         "steps": [],
     },
     "intro": {
-        "label": "Three-touch introduction",
-        "lead": "An introduction and two short follow-ups in the same thread.",
+        "label": L("Three-touch introduction"),
+        "lead": L("An introduction and two short follow-ups in the same thread."),
         "steps": [
             {
                 "kind": "auto_email",
                 "delay_days": 0,
-                "subject": "Quick question about {{company}}",
-                "body": "Hi {{first_name|there}},\n\nI noticed {{company}} and wanted to ask "
-                "whether improving how you find new customers is on your list this quarter.\n\n"
-                "Would a short call next week be useful?\n\n{{sender_name}}",
+                "subject": L("Quick question about {{company}}"),
+                "body": L(
+                    "Hi {{first_name|there}},\n\nI noticed {{company}} and wanted to ask "
+                    "whether improving how you find new customers is on your list this quarter.\n\n"
+                    "Would a short call next week be useful?\n\n{{sender_name}}"
+                ),
             },
             {
                 "kind": "auto_email",
                 "delay_days": 3,
                 "subject": "",
-                "body": "Hi {{first_name|there}},\n\nJust bringing this back to the top of your "
-                "inbox. Happy to send a two-line summary instead of a call.\n\n{{sender_name}}",
+                "body": L(
+                    "Hi {{first_name|there}},\n\nJust bringing this back to the top of your "
+                    "inbox. Happy to send a two-line summary instead of a call.\n\n{{sender_name}}"
+                ),
             },
             {
                 "kind": "auto_email",
                 "delay_days": 4,
                 "subject": "",
-                "body": "Hi {{first_name|there}},\n\nI will stop here. If the timing is better "
-                "later, just reply to this email.\n\n{{sender_name}}",
+                "body": L(
+                    "Hi {{first_name|there}},\n\nI will stop here. If the timing is better "
+                    "later, just reply to this email.\n\n{{sender_name}}"
+                ),
             },
         ],
     },
     "call": {
-        "label": "Email, then a call",
-        "lead": "Open with an email and follow up by phone two days later.",
+        "label": L("Email, then a call"),
+        "lead": L("Open with an email and follow up by phone two days later."),
         "steps": [
             {
                 "kind": "auto_email",
                 "delay_days": 0,
-                "subject": "{{first_name}}, an idea for {{company}}",
-                "body": "Hi {{first_name|there}},\n\nI work with teams like yours on finding the "
-                "right people to talk to. Could I call you on Thursday for ten minutes?\n\n"
-                "{{sender_name}}",
+                "subject": L("{{first_name}}, an idea for {{company}}"),
+                "body": L(
+                    "Hi {{first_name|there}},\n\nI work with teams like yours on finding the "
+                    "right people to talk to. Could I call you on Thursday for ten minutes?\n\n"
+                    "{{sender_name}}"
+                ),
             },
             {
                 "kind": "call",
                 "delay_days": 2,
-                "note": "Mention the email from Monday and ask about their current process.",
+                "note": L("Mention the email from Monday and ask about their current process."),
                 "priority": "high",
             },
             {
                 "kind": "auto_email",
                 "delay_days": 2,
                 "subject": "",
-                "body": "Hi {{first_name|there}},\n\nI tried to reach you by phone. Is there a "
-                "better time this week?\n\n{{sender_name}}",
+                "body": L(
+                    "Hi {{first_name|there}},\n\nI tried to reach you by phone. Is there a "
+                    "better time this week?\n\n{{sender_name}}"
+                ),
             },
         ],
     },
     "linkedin": {
-        "label": "LinkedIn first",
-        "lead": "Connect on LinkedIn by hand, then email.",
+        "label": L("LinkedIn first"),
+        "lead": L("Connect on LinkedIn by hand, then email."),
         "steps": [
             {
                 "kind": "linkedin",
                 "delay_days": 0,
-                "note": "Send a connection request with a short, personal note.",
+                "note": L("Send a connection request with a short, personal note."),
             },
             {
                 "kind": "auto_email",
                 "delay_days": 2,
-                "subject": "Following my LinkedIn note",
-                "body": "Hi {{first_name|there}},\n\nI sent you a short note on LinkedIn and "
-                "thought email might be easier. Would you be open to a quick chat?\n\n"
-                "{{sender_name}}",
+                "subject": L("Following my LinkedIn note"),
+                "body": L(
+                    "Hi {{first_name|there}},\n\nI sent you a short note on LinkedIn and "
+                    "thought email might be easier. Would you be open to a quick chat?\n\n"
+                    "{{sender_name}}"
+                ),
             },
             {
                 "kind": "task",
                 "delay_days": 3,
-                "subject": "Check in with {{first_name}}",
-                "note": "See whether they accepted the request and reply to any message.",
+                "subject": L("Check in with {{first_name}}"),
+                "note": L("See whether they accepted the request and reply to any message."),
             },
         ],
     },
 }
 
 SEQUENCE_STATUS_LABEL = {
-    "draft": "Draft",
-    "active": "Active",
-    "paused": "Paused",
-    "archived": "Archived",
+    "draft": L("Draft"),
+    "active": L("Active"),
+    "paused": L("Paused"),
+    "archived": L("Archived"),
 }
 CONTACT_STATUS_LABEL = {
-    "active": "Active",
-    "paused": "Paused",
-    "finished": "Finished",
-    "replied": "Replied",
-    "bounced": "Bounced",
-    "unsubscribed": "Unsubscribed",
+    "active": L("Active"),
+    "paused": L("Paused"),
+    "finished": L("Finished"),
+    "replied": L("Replied"),
+    "bounced": L("Bounced"),
+    "unsubscribed": L("Unsubscribed"),
 }
 TASK_TABS = (
-    ("all", "All tasks"),
-    ("call", "Calls"),
-    ("email", "Emails"),
+    ("all", L("All tasks")),
+    ("call", L("Calls")),
+    ("email", L("Emails")),
     ("linkedin", "LinkedIn"),
-    ("action", "To-dos"),
-    ("overdue", "Overdue"),
+    ("action", L("To-dos")),
+    ("overdue", L("Overdue")),
 )
 TASK_VIEWS = (
-    ("open", "Open tasks"),
-    ("today", "Due today"),
-    ("upcoming", "Upcoming"),
-    ("done", "Completed"),
-    ("all", "Every task"),
+    ("open", L("Open tasks")),
+    ("today", L("Due today")),
+    ("upcoming", L("Upcoming")),
+    ("done", L("Completed")),
+    ("all", L("Every task")),
 )
 EMAIL_TABS = (
-    ("scheduled", "Scheduled"),
-    ("sent", "Sent"),
-    ("replies", "Replies"),
-    ("failed", "Failed & bounced"),
+    ("scheduled", L("Scheduled")),
+    ("sent", L("Sent")),
+    ("replies", L("Replies")),
+    ("failed", L("Failed & bounced")),
 )
 
 
@@ -243,7 +257,7 @@ EMAIL_TABS = (
 
 
 def _when(dt: datetime | None, fmt: str = "%b %d, %H:%M") -> str:
-    return dt.astimezone(UTC).strftime(fmt) + " UTC" if dt else ""
+    return i18n.date(dt.astimezone(UTC), fmt) + " UTC" if dt else ""
 
 
 def _rel(dt: datetime | None) -> str:
@@ -253,27 +267,28 @@ def _rel(dt: datetime | None) -> str:
     ahead = secs > 0
     secs = abs(secs)
     if secs < 60:
-        return "now"
+        return i18n.tr("now")
     if secs < 3600:
         n, unit = secs // 60, "min"
     elif secs < 86400:
         n, unit = secs // 3600, "h"
     else:
         n, unit = secs // 86400, "day" if secs // 86400 == 1 else "days"
-    return f"in {n} {unit}" if ahead else f"{n} {unit} ago"
+    unit = i18n.tr(unit)
+    return i18n.t("in {n} {unit}" if ahead else "{n} {unit} ago", n=n, unit=unit)
 
 
 def days_label(days: list[int]) -> str:
     days = sorted(set(days))
     if days == list(range(7)):
-        return "every day"
+        return i18n.tr("every day")
     if days == list(range(5)):
-        return "Mon–Fri"
+        return i18n.tr("Mon–Fri")
     if not days:
-        return "no days"
+        return i18n.tr("no days")
     if days == list(range(days[0], days[-1] + 1)) and len(days) > 2:
-        return f"{DAY_NAMES[days[0]]}–{DAY_NAMES[days[-1]]}"
-    return ", ".join(DAY_NAMES[d] for d in days)
+        return f"{i18n.tr(DAY_NAMES[days[0]])}–{i18n.tr(DAY_NAMES[days[-1]])}"
+    return ", ".join(i18n.tr(DAY_NAMES[d]) for d in days)
 
 
 def _iso(dt: datetime | None) -> str:
@@ -310,11 +325,17 @@ def demo(request: Request) -> bool:
 
 
 def remember_base_url(request: Request, r: EngageRepo, cfg: dict[str, Any]) -> None:
-    """Unsubscribe links need an absolute URL; remember how this app is reached."""
+    """Unsubscribe links need an absolute URL; remember how this app is reached. The default
+    footer is stored in the user's language: emails leave outside any request."""
     base = str(request.base_url).rstrip("/")
-    if base and cfg.get("seen_base_url") != base and not cfg.get("public_url"):
+    seen = {k: i18n.tr(cfg[k]) for k in ("footer_text", "unsubscribe_label")}
+    if base and not cfg.get("public_url"):
+        seen["seen_base_url"] = base
+    seen = {k: v for k, v in seen.items() if v != cfg.get(k)}
+    cfg.update(seen)
+    if seen:
         try:
-            r.save_settings(seen_base_url=base)
+            r.save_settings(**seen)
         except Exception:  # noqa: BLE001 - never break a page for this
             pass
 
@@ -500,34 +521,35 @@ def health_checks(request: Request, r: EngageRepo, cfg: dict[str, Any]) -> list[
     checks: list[dict[str, Any]] = []
 
     def add(state: str, title: str, text: str, href: str = "", label: str = "") -> None:
+        title, text = i18n.message(title), i18n.message(text)
         checks.append({"state": state, "title": title, "text": text, "href": href, "label": label})
 
     if demo(request):
-        add("warn", "Sending is off in the public demo", core.DEMO_SEND_REASON)
+        add("warn", L("Sending is off in the public demo"), core.DEMO_SEND_REASON)
     if not boxes:
         add(
             "fail",
-            "No mailbox connected",
-            "Automatic email steps wait until a mailbox is connected.",
+            L("No mailbox connected"),
+            L("Automatic email steps wait until a mailbox is connected."),
             "/settings/mailboxes",
-            "Connect mailbox",
+            L("Connect mailbox"),
         )
     for m in boxes:
         if m.status == "error":
             add(
                 "fail",
                 f"{m.from_email} cannot send",
-                m.last_error or "The last connection test failed.",
+                m.last_error or L("The last connection test failed."),
                 f"/settings/mailboxes/{m.id}",
-                "Fix mailbox",
+                L("Fix mailbox"),
             )
         elif m.status == "untested":
             add(
                 "warn",
                 f"{m.from_email} was never tested",
-                "Run a connection test to be sure the login works.",
+                L("Run a connection test to be sure the login works."),
                 "/settings/mailboxes",
-                "Test it",
+                L("Test it"),
             )
         else:
             add("ok", f"{m.from_email} is ready", f"Up to {m.daily_limit} emails a day.")
@@ -535,30 +557,32 @@ def health_checks(request: Request, r: EngageRepo, cfg: dict[str, Any]) -> list[
             add(
                 "warn",
                 f"Replies to {m.from_email} are not detected",
-                "Add IMAP details so replies stop sequences on their own. "
-                "You can still mark contacts as replied by hand.",
+                L(
+                    "Add IMAP details so replies stop sequences on their own. "
+                    "You can still mark contacts as replied by hand."
+                ),
                 f"/settings/mailboxes/{m.id}",
-                "Add IMAP",
+                L("Add IMAP"),
             )
         elif m.imap_status == "error":
-            add("fail", f"Reply checks fail for {m.from_email}", m.imap_error or "IMAP error.")
+            add("fail", f"Reply checks fail for {m.from_email}", m.imap_error or L("IMAP error."))
     if not str(cfg.get("postal_address") or "").strip():
         add(
             "warn",
-            "No postal address in the footer",
-            "Many anti-spam laws ask for a postal address in every prospecting email.",
+            L("No postal address in the footer"),
+            L("Many anti-spam laws ask for a postal address in every prospecting email."),
             "/settings/sending",
-            "Add address",
+            L("Add address"),
         )
     url = core.base_url(cfg)
     if any(h in url for h in ("localhost", "127.0.0.1", "0.0.0.0")):  # noqa: S104
         add(
             "warn",
-            "Unsubscribe links point to this computer",
+            L("Unsubscribe links point to this computer"),
             f"Recipients cannot open {url}. Set the public address of this app in Sending "
             "rules; until then people can still reply 'unsubscribe' (detected with IMAP).",
             "/settings/sending",
-            "Set address",
+            L("Set address"),
         )
     for seq in r.sequences(["active", "paused", "draft"]):
         steps = r.steps(seq.id)
@@ -566,9 +590,9 @@ def health_checks(request: Request, r: EngageRepo, cfg: dict[str, Any]) -> list[
             add(
                 "warn",
                 f"{seq.name} has no steps",
-                "Add at least one step.",
+                L("Add at least one step."),
                 f"/sequences/{seq.id}",
-                "Add steps",
+                L("Add steps"),
             )
         bad = sorted({v for st in steps for v in unknown_vars(st.subject + " " + st.body)})
         if bad:
@@ -577,15 +601,15 @@ def health_checks(request: Request, r: EngageRepo, cfg: dict[str, Any]) -> list[
                 f"{seq.name} uses unknown variables",
                 "Not filled in: " + ", ".join("{{" + b + "}}" for b in bad),
                 f"/sequences/{seq.id}",
-                "Edit steps",
+                L("Edit steps"),
             )
         if steps and steps[0].kind == "auto_email" and not steps[0].subject.strip():
             add(
                 "fail",
                 f"The first email of {seq.name} has no subject",
-                "Only follow-ups may leave the subject empty (they reply in the same thread).",
+                L("Only follow-ups may leave the subject empty (they reply in the same thread)."),
                 f"/sequences/{seq.id}",
-                "Edit steps",
+                L("Edit steps"),
             )
     return checks
 
@@ -625,7 +649,7 @@ def ai_off_reason(request: Request) -> str:
     from pepite.engage.ai import OFF_REASON, llm_ready
 
     if demo(request):
-        return "Turned off in the public demo."
+        return L("Turned off in the public demo.")
     return "" if llm_ready() else OFF_REASON
 
 
@@ -678,7 +702,7 @@ async def sequences_create(request: Request, _: None = Depends(csrf)) -> Respons
     r = repo(request)
     template = TEMPLATES.get(str(form.get("template") or "blank"), TEMPLATES["blank"])
     name = str(form.get("name") or "").strip()[:200] or (
-        template["label"] if template is not TEMPLATES["blank"] else "New sequence"
+        i18n.tr(template["label"] if template is not TEMPLATES["blank"] else "New sequence")
     )
     cfg = r.get_settings()
     mailbox = core.default_mailbox(r)
@@ -686,9 +710,9 @@ async def sequences_create(request: Request, _: None = Depends(csrf)) -> Respons
         {
             "kind": s["kind"],
             "delay_days": s.get("delay_days", 0),
-            "subject": s.get("subject", ""),
-            "body": s.get("body", ""),
-            "note": s.get("note", ""),
+            "subject": i18n.tr(s.get("subject", "")),
+            "body": i18n.message(s.get("body", "")),
+            "note": i18n.tr(s.get("note", "")),
             "priority": s.get("priority", "medium"),
         }
         for s in template["steps"]
@@ -1291,9 +1315,9 @@ def email_compose(
     if card:
         reason, _p, _a = core.check_person(store, pid)
         problem = {
-            "no_email": "No email is known for this person yet.",
-            "invalid_email": "The best email for this person is invalid.",
-            "suppressed": "This person is on the do-not-contact list.",
+            "no_email": L("No email is known for this person yet."),
+            "invalid_email": L("The best email for this person is invalid."),
+            "suppressed": L("This person is on the do-not-contact list."),
         }.get(reason or "")
     boxes = r.mailboxes()
     cfg = r.get_settings()
@@ -1843,7 +1867,7 @@ def _test_one(request: Request, settings: Any, r: EngageRepo, m: Any) -> tuple[b
         msg = mailer.test_smtp(settings, m)
     except mailer.MailboxError as exc:
         r.update_mailbox(m.id, status="error", last_error=str(exc), tested_at=utcnow())
-        return False, f"{m.from_email}: {exc}"
+        return False, f"{m.from_email}: {i18n.message(str(exc))}"
     r.update_mailbox(m.id, status="ok", last_error="", tested_at=utcnow())
     if m.has_imap:
         try:
@@ -1851,8 +1875,11 @@ def _test_one(request: Request, settings: Any, r: EngageRepo, m: Any) -> tuple[b
             r.update_mailbox(m.id, imap_status="ok", imap_error="")
         except mailer.MailboxError as exc:
             r.update_mailbox(m.id, imap_status="error", imap_error=str(exc))
-            return False, f"{m.from_email}: sending works, but reply checks fail: {exc}"
-    return True, f"{m.from_email}: {msg} Nothing was sent."
+            return (
+                False,
+                f"{m.from_email}: sending works, but reply checks fail: {i18n.message(str(exc))}",
+            )
+    return True, f"{m.from_email}: {i18n.message(msg)} Nothing was sent."
 
 
 @router.post("/settings/mailboxes/{mid}/test")

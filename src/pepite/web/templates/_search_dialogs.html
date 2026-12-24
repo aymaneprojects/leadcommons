@@ -16,7 +16,7 @@
       <div class="save-left">
         <section class="save-card" aria-labelledby="sv-find-h">
           <header class="save-card-head">
-            <label class="switch-wrap"{% if s.demo %} data-tip="{{ demo_reason }}"{% endif %}>
+            <label class="switch-wrap"{% if s.demo %} data-tip="{{ demo_reason|msg }}"{% endif %}>
               <span class="switch"><input type="checkbox" name="find" value="1" role="switch" data-save-opt aria-labelledby="sv-find-h"{% if s.demo %} disabled aria-describedby="sv-demo-why"{% else %} checked{% endif %}><i></i></span>
             </label>
             <h3 id="sv-find-h">{{ "Look up missing details" if people_kind else "Look for people and contact details" }}</h3>
@@ -33,7 +33,7 @@
             <div><dt>{{ "How an email is checked" if people_kind else "What you get" }}</dt><dd>{{ "Likely address pattern, then the mail server's answer" if people_kind else "Names and roles of the people listed there" }}</dd></div>
             <div><dt>Phone numbers</dt><dd>Business lines the company publishes. Never personal numbers.</dd></div>
           </dl>
-          {% if s.demo %}<p class="fnote warn" id="sv-demo-why">{{ demo_reason }}</p>{% endif %}
+          {% if s.demo %}<p class="fnote warn" id="sv-demo-why">{{ demo_reason|msg }}</p>{% endif %}
         </section>
 
         <div class="save-tiles">
@@ -52,7 +52,7 @@
             {% if people_kind and seqs %}
             <select id="sv-seq" name="sequence_id" data-save-opt>
               <option value="">No sequence</option>
-              {% for q in seqs %}<option value="{{ q.id }}">{{ q.name }}{% if q.status != "active" %} ({{ q.status }}){% endif %}</option>{% endfor %}
+              {% for q in seqs %}<option value="{{ q.id }}">{{ q.name }}{% if q.status != "active" %} ({{ q.status|capitalize|tr|lower if ui_lang() != "en" else q.status }}){% endif %}</option>{% endfor %}
             </select>
             {% elif people_kind %}
             <p class="fnote">No sequence yet. <a href="/sequences">Create one</a>, then come back.</p>

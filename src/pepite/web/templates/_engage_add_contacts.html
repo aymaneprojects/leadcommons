@@ -1,7 +1,7 @@
 {% from "_engage_macros.html" import eic, dlg_head %}
 <dialog class="eg-dlg eg-dlg-wide" data-autoopen data-eg-dlg aria-label="Add contacts">
   <form method="post" action="/sequences/enroll" hx-post="/sequences/enroll" hx-swap="none" data-quiet>
-    {{ dlg_head("Add contacts", "to " ~ seq.name, "user-plus") }}
+    {{ dlg_head("Add contacts", ("to " ~ seq.name)|msg, "user-plus") }}
     <input type="hidden" name="sequence_id" value="{{ seq.id }}">
     <input type="hidden" name="next" value="/sequences/{{ seq.id }}?tab=contacts">
     <input type="hidden" name="refresh" value="1">

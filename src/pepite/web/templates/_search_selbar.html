@@ -51,20 +51,20 @@
       <button type="button" class="menu-item" data-dlg-ids="/partials/sequence-picker?ids={ids}">{{ ri("send", "sm") }}<span>Add to a sequence</span></button>
       <button type="button" class="menu-item" data-open-dialog="task-dialog">{{ ri("square-check-big", "sm") }}<span>Create tasks</span></button>
       {% if s.demo %}
-      <span class="tipwrap" data-tip="{{ demo_reason }}" tabindex="0"><button type="button" class="menu-item" disabled aria-describedby="sel-demo-why">{{ ri("mail-check", "sm") }}<span>Find emails</span></button></span>
+      <span class="tipwrap" data-tip="{{ demo_reason|msg }}" tabindex="0"><button type="button" class="menu-item" disabled aria-describedby="sel-demo-why">{{ ri("mail-check", "sm") }}<span>Find emails</span></button></span>
       {% else %}
       <button type="submit" form="bulk" formaction="/bulk/find-emails" class="menu-item" hx-post="/bulk/find-emails" hx-include="#bulk" hx-swap="none" hx-push-url="false">{{ ri("mail-check", "sm") }}<span>Find emails</span></button>
       {% endif %}
       {% else %}
       {% if s.demo %}
-      <span class="tipwrap" data-tip="{{ demo_reason }}" tabindex="0"><button type="button" class="menu-item" disabled aria-describedby="sel-demo-why">{{ ri("user-search", "sm") }}<span>Find people</span></button></span>
-      <span class="tipwrap" data-tip="{{ demo_reason }}" tabindex="0"><button type="button" class="menu-item" disabled aria-describedby="sel-demo-why">{{ ri("refresh-cw", "sm") }}<span>Refresh company insights</span></button></span>
+      <span class="tipwrap" data-tip="{{ demo_reason|msg }}" tabindex="0"><button type="button" class="menu-item" disabled aria-describedby="sel-demo-why">{{ ri("user-search", "sm") }}<span>Find people</span></button></span>
+      <span class="tipwrap" data-tip="{{ demo_reason|msg }}" tabindex="0"><button type="button" class="menu-item" disabled aria-describedby="sel-demo-why">{{ ri("refresh-cw", "sm") }}<span>Refresh company insights</span></button></span>
       {% else %}
       <button type="submit" form="bulk" formaction="/bulk/find-people" class="menu-item" hx-post="/bulk/find-people" hx-include="#bulk" hx-swap="none" hx-push-url="false">{{ ri("user-search", "sm") }}<span>Find people</span></button>
       <button type="submit" form="bulk" formaction="/bulk/refresh-insights" class="menu-item" hx-post="/bulk/refresh-insights" hx-include="#bulk" hx-swap="none" hx-push-url="false">{{ ri("refresh-cw", "sm") }}<span>Refresh company insights</span></button>
       {% endif %}
       {% endif %}
-      {% if s.demo %}<span class="sr-only" id="sel-demo-why">{{ demo_reason }}</span>{% endif %}
+      {% if s.demo %}<span class="sr-only" id="sel-demo-why">{{ demo_reason|msg }}</span>{% endif %}
       <div class="menu-sep"></div>
       <button type="submit" form="bulk" formaction="/bulk/suppress" class="menu-item danger" hx-post="/bulk/suppress" hx-include="#bulk" hx-swap="none" hx-push-url="false" hx-confirm="{{ ('Add the selected ' ~ (noun|tr) ~ ' to your do-not-contact list? They will never be exported or contacted.')|msg }}">{{ ri("ban", "sm") }}<span>Mark as do not contact</span></button>
     </div>

@@ -22,6 +22,8 @@ from pepite.ai.llm import _extract_json, llm_config, parse_query
 from pepite.ai.params import to_url
 from pepite.ai.rules import Kind, ParsedQuery, parse_rules
 from pepite.store.tools import Message, ToolsRepo
+from pepite.web import i18n
+from pepite.web.i18n import L
 
 log = logging.getLogger(__name__)
 
@@ -34,22 +36,22 @@ MAX_TEXT = 2000
 MAX_FILE = 6000
 
 COMMANDS: list[tuple[str, str, str]] = [
-    ("/find", "Find companies", "/find software companies in Lyon with 11-50 people"),
-    ("/people", "Find people", "/people CEOs of fintech startups in Germany"),
-    ("/list", "Save the last results as a list", "/list Lyon software"),
-    ("/site", "Read a company website", "/site example.com"),
-    ("/enrich", "Enrich a CSV file", "/enrich"),
-    ("/help", "What I can do", "/help"),
+    ("/find", L("Find companies"), L("/find software companies in Lyon with 11-50 people")),
+    ("/people", L("Find people"), L("/people CEOs of fintech startups in Germany")),
+    ("/list", L("Save the last results as a list"), "/list Lyon"),
+    ("/site", L("Read a company website"), "/site example.com"),
+    ("/enrich", L("Enrich a CSV file"), "/enrich"),
+    ("/help", L("What I can do"), "/help"),
 ]
 
 STARTERS = [
     (
         "building-2",
-        "Find companies to sell to",
-        "Find software companies in France with 11-50 people",
+        L("Find companies to sell to"),
+        L("Find software companies in France with 11-50 people"),
     ),
-    ("user-search", "Find people at a company", "Find CEOs of fintech startups in Germany"),
-    ("globe", "Summarise my website", "/site"),
+    ("user-search", L("Find people at a company"), L("Find CEOs of fintech startups in Germany")),
+    ("globe", L("Summarise my website"), "/site"),
 ]
 
 _STOP_KEYWORDS = {
@@ -106,8 +108,9 @@ _STOP_KEYWORDS = {
 }
 _LEAD_VERBS = re.compile(
     r"^\s*(?:please\s+|can you\s+|could you\s+|i want to\s+|i need to\s+|i would like to\s+)*"
-    r"(?:find|show|see|search(?: for)?|get|give|look for|list|display)"
-    r"(?:\s+me)?(?:\s+all)?(?:\s+the)?\s+",
+    r"(?:find|show|see|search(?: for)?|get|give|look for|list|display|"
+    r"(?:je )?(?:trouve|cherche|recherche|montre|affiche|donne)[rz]?)"
+    r"(?:[\s-]+(?:me|moi))?(?:\s+all)?(?:\s+the)?\s+",
     re.I,
 )
 _DOMAIN = re.compile(
@@ -117,25 +120,31 @@ _DOMAIN = re.compile(
 )
 _PEOPLE_WORDS = re.compile(
     r"\b(people|person|contacts?|leads?|decision[- ]?makers?|founders?|owners?|ceos?|ctos?|cfos?|"
-    r"cmos?|coos?|heads? of|directors?|managers?|vps?|vice presidents?|prospects?)\b",
+    r"cmos?|coos?|heads? of|directors?|managers?|vps?|vice presidents?|prospects?|"
+    r"personnes?|d[ée]cideurs?|fondat(?:eur|rice)s?|dirigeant(?:e)?s?|g[ée]rant(?:e)?s?|pdg|"
+    r"direct(?:eur|rice)s?|responsables?)\b",
     re.I,
 )
 _SIZE_PEOPLE = re.compile(
-    r"\d[\d,.\s]*(?:[-\u2013+]\s*\d*)?\s*(?:people|persons|employees|staff|ppl)\b", re.I
+    r"\d[\d,.\s]*(?:(?:[-\u2013+]|à|a)\s*\d*)?\s*"
+    r"(?:people|persons|employees|staff|ppl|personnes|salari[ée]s|employ[ée]s)\b",
+    re.I,
 )
 _MARKET = re.compile(
     r"\b(my market|my audience|i can sell|we can sell|who (?:should|can) i (?:sell|target)|"
-    r"my (?:ideal )?customers?|my icp)\b",
+    r"my (?:ideal )?customers?|my icp|mon march[ée]|à qui (?:je peux )?vendre)\b",
     re.I,
 )
 _SITE_WORDS = re.compile(
     r"\b(my (?:company|website|site|business)|our (?:company|website|site)|we (?:sell|offer|do)|"
+    r"mon (?:site|entreprise)|notre (?:site|entreprise)|r[ée]sume[rz]?|"
     r"summar[iy]s?e|what (?:does|do) .{0,40} (?:sell|do))\b",
     re.I,
 )
 _SETUP = re.compile(
-    r"\b(?:set ?up|connect|link|authenticate|configure|verify)\b.{0,40}"
-    r"\b(?:mailbox|mail box|smtp|sending domain|my domain|dkim|spf|dmarc|deliverability)\b",
+    r"\b(?:set ?up|connect(?:er)?|link|authenticate|configure[rz]?|verify)\b.{0,40}"
+    r"\b(?:mailbox|mail box|smtp|sending domain|my domain|dkim|spf|dmarc|deliverability|"
+    r"bo[iî]te(?: mail| d.envoi)?)\b",
     re.I,
 )
 _GREETING = re.compile(
@@ -186,20 +195,31 @@ def detect_intent(raw: str) -> Intent:
         return Intent("greeting")
     if _SETUP.search(text):
         return Intent("setup", text)
-    if re.search(r"\b(what can you do|help|how do (?:i|you)|commands?)\b", low) and len(low) < 60:
+    if (
+        re.search(
+            r"\b(what can you do|help|how do (?:i|you)|commands?|aide|"
+            r"(?:que|qu'est-ce que) .*faire)\b",
+            low,
+        )
+        and len(low) < 60
+    ):
         return Intent("help")
-    if re.search(r"\b(enrich|csv|spreadsheet|upload a file)\b", low):
+    if re.search(r"\b(enrich|csv|spreadsheet|upload a file|enrichir|enrichissement)\b", low):
         return Intent("enrich", text)
-    if re.search(r"\b(sequence|cadence|outreach|email them|send (?:them )?an? email)\b", low):
+    if re.search(r"\b(s[ée]quence|cadence|outreach|email them|send (?:them )?an? email)\b", low):
         return Intent("sequence", text)
     if re.search(
-        r"\b(workflow|automate|automation|every (?:day|week|morning)|each (?:day|week))\b", low
+        r"\b(workflow|automate|automation|every (?:day|week|morning)|each (?:day|week)|"
+        r"automatise[rz]?|chaque (?:jour|semaine))\b",
+        low,
     ):
         return Intent("workflow", text)
-    if re.search(r"\b(save|create|make|put|add)\b.{0,40}\b(list)\b", low) or re.match(
-        r"^(?:save|add) (?:these|them|those|the results)", low
-    ):
-        m = re.search(r"(?:called|named|as)\s+[\"“']?([^\"”']{2,80})", text, re.I)
+    if re.search(
+        r"\b(save|create|make|put|add|enregistre[rz]?|cr[ée]e[rz]?|met(?:s|tre|tez)|ajoute[rz]?)\b"
+        r".{0,40}\b(liste?)\b",
+        low,
+    ) or re.match(r"^(?:save|add) (?:these|them|those|the results)", low):
+        m = re.search(r"(?:called|named|as|appelée|nommée)\s+[\"“']?([^\"”']{2,80})", text, re.I)
         return Intent("list", list_name=(m.group(1).strip() if m else ""))
     dom = extract_domain(text)
     if dom and (len(text.split()) <= 3 or _SITE_WORDS.search(text)):
@@ -207,7 +227,7 @@ def detect_intent(raw: str) -> Intent:
     if _SITE_WORDS.search(text):
         return Intent("site", text, domain=dom)
     if _MARKET.search(text):
-        kind: Kind = "people" if re.search(r"\bleads?\b", low) else "companies"
+        kind: Kind = "people" if re.search(r"\b(leads?|prospects?)\b", low) else "companies"
         return Intent("market", text, kind)
     no_sizes = _SIZE_PEOPLE.sub(" ", text)  # "11-50 people" is a size, not a request for people
     kind = "people" if _PEOPLE_WORDS.search(no_sizes) else "companies"
@@ -380,7 +400,12 @@ def company_card(c: Any) -> dict[str, Any]:
     place = ", ".join(x for x in (c.city, c.country) if x)
     sub = " · ".join(x for x in (c.domain, place) if x)
     meta = " · ".join(
-        x for x in ((f"{c.size_range} employees" if c.size_range else ""), c.industry_label) if x
+        x
+        for x in (
+            (i18n.t("{n} employees", n=c.size_range) if c.size_range else ""),
+            i18n.tr(c.industry_label or ""),
+        )
+        if x
     )
     return {
         "kind": "company",
@@ -394,11 +419,11 @@ def company_card(c: Any) -> dict[str, Any]:
 
 def person_card(p: Any, company: Any, email: Any) -> dict[str, Any]:
     where = company.name if company else (p.company_domain or "")
-    sub = " at ".join(x for x in (p.title, where) if x)
+    sub = f" {i18n.tr('at')} ".join(x for x in (p.title, where) if x)
     meta = ""
     if email is not None:
         status = getattr(email.status, "value", email.status)
-        meta = f"{email.address} ({str(status).replace('_', ' ')})"
+        meta = f"{email.address} ({i18n.tr(str(status).replace('_', ' '))})"
     return {
         "kind": "person",
         "id": p.id,
@@ -650,13 +675,16 @@ class Assistant:
         lead = ""
         if intent.command and intent.text and intent.command not in ("/help", "/?"):
             lead = f"I do not know the command `{intent.command}`. "
-        lines = "\n".join(f"- `{c}`  {d}. Example: `{ex}`" for c, d, ex in COMMANDS)
+        lines = "\n".join(
+            f"- `{c}`  {i18n.tr(d)}. {i18n.tr('Example:')} `{i18n.tr(ex)}`" for c, d, ex in COMMANDS
+        )
         return Reply(
             f"{lead}Here is what I can do. Write in plain words, or use a command:\n{lines}\n\n"
             "I search the open company data, show you the top results and suggest the next step. "
             "Nothing is sent to anyone without you clicking a button.",
             options=[
-                _opt(label, type="find", text=ex, kind="companies") for _, label, ex in STARTERS[:2]
+                _opt(label, type="find", text=i18n.tr(ex), kind="companies")
+                for _, label, ex in STARTERS[:2]
             ],
         )
 
@@ -665,7 +693,8 @@ class Assistant:
             "Hello. Tell me who you want to sell to, for example “software companies in Lyon "
             "with 11-50 people”, or give me your website and I will work out who to target.",
             options=[
-                _opt(label, type="find", text=ex, kind="companies") for _, label, ex in STARTERS[:2]
+                _opt(label, type="find", text=i18n.tr(ex), kind="companies")
+                for _, label, ex in STARTERS[:2]
             ]
             + [_opt("Read my website", type="site_prompt")],
         )
@@ -695,7 +724,8 @@ class Assistant:
                 "What are you looking for? Describe the companies or people, for example "
                 "“accounting firms in Belgium with 11-50 people”.",
                 options=[
-                    _opt(lab, type="find", text=ex, kind="companies") for _, lab, ex in STARTERS[:2]
+                    _opt(lab, type="find", text=i18n.tr(ex), kind="companies")
+                    for _, lab, ex in STARTERS[:2]
                 ],
             )
         parsed = self.parse(text, kind)
@@ -713,7 +743,8 @@ class Assistant:
                 "I could not turn that into a search. Try naming a place, an industry or a size, "
                 "for example “marketing agencies in Spain with 11-50 people”.",
                 options=[
-                    _opt(lab, type="find", text=ex, kind="companies") for _, lab, ex in STARTERS[:2]
+                    _opt(lab, type="find", text=i18n.tr(ex), kind="companies")
+                    for _, lab, ex in STARTERS[:2]
                 ],
                 tone="warn",
             )
@@ -770,10 +801,10 @@ class Assistant:
         )
         n = res.total
         return Reply(
-            f"I found **{n:,}** compan{'ies' if n != 1 else 'y'} that match. Here are the top "
-            f"{len(shown)}.",
+            f"I found **{i18n.number(n)}** compan{'ies' if n != 1 else 'y'} that match. "
+            f"Here are the top {len(shown)}.",
             cards=[company_card(c) for c in shown],
-            more={"label": f"See all {n:,} on the Companies page", "href": href}
+            more={"label": f"See all {i18n.number(n)} on the Companies page", "href": href}
             if n > len(shown)
             else None,
             options=opts,
@@ -815,10 +846,11 @@ class Assistant:
             ]
             n = res.total
             return Reply(
-                f"You already have **{n:,}** {'person' if n == 1 else 'people'} matching this. "
+                f"You already have **{i18n.number(n)}** {'person' if n == 1 else 'people'} "
+                "matching this. "
                 f"Here are the top {len(shown)}.",
                 cards=cards,
-                more={"label": f"See all {n:,} on the People page", "href": href}
+                more={"label": f"See all {i18n.number(n)} on the People page", "href": href}
                 if n > len(shown)
                 else None,
                 options=opts,
@@ -840,7 +872,7 @@ class Assistant:
         q2, _h2 = to_url(parsed, "companies")
         ctx = {"kind": "companies", "query": q2, "ids": [c.id for c in items], "total": co.total}
         text = (
-            f"You have not found any person for this yet. **{co.total:,}** "
+            f"You have not found any person for this yet. **{i18n.number(co.total)}** "
             f"compan{'ies' if co.total != 1 else 'y'} match, and people are found on a company's "
             "own public website. Here are the top companies."
         )
@@ -923,7 +955,7 @@ class Assistant:
                 "“save these in a list”.",
                 tone="warn",
             )
-        name = (name or f"Assistant list {date.today().isoformat()}").strip()[:120]
+        name = (name or i18n.t("Assistant list {date}", date=i18n.date(date.today()))).strip()[:120]
         list_id = self.store.create_list(name, kind)
         if kind == "companies":
             for cid in ids:
@@ -1131,9 +1163,9 @@ def _title_for(text: str) -> str:
 
 
 def _list_name(parsed: ParsedQuery, kind: str) -> str:
-    bits = [e.split(":", 1)[-1].split("(")[0].strip() for e in parsed.explanation[:3]]
-    base = ", ".join(b for b in bits if b)[:60] or "Assistant results"
-    return f"{base} ({date.today().isoformat()})"
+    bits = [i18n.note(e).split(":", 1)[-1].split("(")[0].strip() for e in parsed.explanation[:3]]
+    base = ", ".join(b for b in bits if b)[:60] or i18n.tr("Assistant results")
+    return f"{base} ({i18n.date(date.today())})"
 
 
 def _as_people(parsed: ParsedQuery) -> str:

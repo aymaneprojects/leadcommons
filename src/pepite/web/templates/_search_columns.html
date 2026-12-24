@@ -24,13 +24,13 @@
       <form class="ss-auto" method="post" action="/search-settings" data-auto-form>
         <input type="hidden" name="kind" value="{{ s.kind }}">
         <input type="hidden" name="next" value="{{ current_url }}">
-        <div class="ss-switch{% if s.demo %} off{% endif %}"{% if s.demo %} data-tip="{{ demo_reason }}"{% endif %}>
+        <div class="ss-switch{% if s.demo %} off{% endif %}"{% if s.demo %} data-tip="{{ demo_reason|msg }}"{% endif %}>
           <span class="switch"><input id="ss-auto" type="checkbox" name="auto" value="1" role="switch" data-auto-switch {% if auto_on %}checked{% endif %}{% if s.demo %} disabled aria-describedby="ss-auto-why"{% endif %}><i></i></span>
           <label for="ss-auto"><b>{{ "Find emails as soon as people are saved" if s.kind == "people" else "Find people as soon as a company is saved" }}</b>
             <small>{% if s.kind == "people" %}Each time you save people (to a list, from a row or from a profile), Pépite starts looking for the emails it does not have yet.{% else %}Each time you save a company or add it to a list, Pépite starts reading its website for the people who work there.{% endif %} Progress shows in the jobs menu.</small>
           </label>
         </div>
-        {% if s.demo %}<p class="fnote warn" id="ss-auto-why">{{ demo_reason }}</p>{% endif %}
+        {% if s.demo %}<p class="fnote warn" id="ss-auto-why">{{ demo_reason|msg }}</p>{% endif %}
         <noscript><button class="btn sm" type="submit">Save</button></noscript>
       </form>
 

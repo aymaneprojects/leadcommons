@@ -2,6 +2,12 @@
 (function () {
   "use strict";
   var doc = document;
+  /* T("Moved to {0}.", name): the text in the page's language (window.I18N, see i18n.js_catalog) */
+  function T(text) {
+    var args = arguments, out = (window.I18N || {})[text] || text;
+    return out.replace(/\{(\d+)\}/g, function (m, n) { return args[+n + 1]; });
+  }
+  window.T = T;
   function store(key, val) {
     try {
       if (val === undefined) return localStorage.getItem(key);
@@ -72,7 +78,7 @@
   });
   doc.body.addEventListener("htmx:responseError", function (e) {
     if (e.detail && e.detail.xhr && e.detail.xhr.status >= 400 && !(e.detail.elt && e.detail.elt.closest && e.detail.elt.closest("[data-quiet]"))) {
-      toast("Something went wrong (" + e.detail.xhr.status + ").", "error");
+      toast(T("Something went wrong ({0}).", e.detail.xhr.status), "error");
     }
   });
 
@@ -102,7 +108,7 @@
     var bar = $(".bulk");
     if (bar) {
       bar.classList.toggle("active", n > 0);
-      var c = $(".bulk .count", bar); if (c) c.textContent = n + " selected";
+      var c = $(".bulk .count", bar); if (c) c.textContent = n === 1 ? T("1 selected") : T("{0} selected", n);
     }
     var all = $("input.allcb");
     if (all) { all.checked = n > 0 && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; }
@@ -208,31 +214,31 @@
     ef.addEventListener("submit", function (e) {
       e.preventDefault();
       var status = $("#enrich-status"), file = $("input[type=file]", ef);
-      if (!file.files.length) { status.textContent = "Choose a CSV file first."; return; }
-      status.innerHTML = '<span class="dot amber pulse"></span> Uploading…';
+      if (!file.files.length) { status.textContent = T("Choose a CSV file first."); return; }
+      status.innerHTML = '<span class="dot amber pulse"></span> ' + T("Uploading…");
       var fd = new FormData(); fd.append("file", file.files[0]);
       fetch("/api/enrich", { method: "POST", body: fd, credentials: "same-origin" })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
-          if (!res.ok || !res.j.job_id) { status.innerHTML = '<span class="dot red"></span> ' + esc(String(res.j.detail || "Upload failed.")); return; }
+          if (!res.ok || !res.j.job_id) { status.innerHTML = '<span class="dot red"></span> ' + esc(String(res.j.detail || T("Upload failed."))); return; }
           poll(res.j.job_id);
         })
-        .catch(function () { status.innerHTML = '<span class="dot red"></span> Upload failed.'; });
+        .catch(function () { status.innerHTML = '<span class="dot red"></span> ' + T("Upload failed."); });
     });
   }
   function poll(id) {
     var status = $("#enrich-status");
-    status.innerHTML = '<span class="dot ok pulse"></span> Enriching… you can leave this page, the job keeps running.';
+    status.innerHTML = '<span class="dot ok pulse"></span> ' + T("Enriching… you can leave this page, the job keeps running.");
     var timer = setInterval(function () {
       fetch("/api/jobs/" + encodeURIComponent(id), { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (j.status === "done") {
             clearInterval(timer);
-            status.innerHTML = '<span class="dot ok"></span> Done. <a class="btn primary sm" href="/api/enrich/' + encodeURIComponent(id) + '/result.csv">Download enriched CSV</a>';
+            status.innerHTML = '<span class="dot ok"></span> ' + T("Done.") + ' <a class="btn primary sm" href="/api/enrich/' + encodeURIComponent(id) + '/result.csv">' + T("Download enriched CSV") + '</a>';
           } else if (j.status === "failed") {
             clearInterval(timer);
-            status.innerHTML = '<span class="dot red"></span> Failed: ' + esc(String(j.error || "unknown error"));
+            status.innerHTML = '<span class="dot red"></span> ' + esc(T("Failed: {0}", j.error || T("unknown error")));
           }
         });
     }, 1500);

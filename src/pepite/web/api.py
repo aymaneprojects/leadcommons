@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from pepite.models import EmailStatus, Seniority
 from pepite.search import CompanyFilters, PeopleFilters
+from pepite.web import i18n
 from pepite.web.deps import get_jobs, get_search, get_settings, get_store
 
 router = APIRouter()
@@ -401,7 +402,7 @@ def ai_parse(body: AiParseBody, search: Any = Depends(get_search)) -> dict[str, 
     query, url = to_url(parsed, body.kind)
     return {
         "engine": parsed.engine,
-        "explanation": parsed.explanation,
+        "explanation": [i18n.note(e) for e in parsed.explanation],
         "unparsed": parsed.unparsed,
         "ignored": ignored_filters(parsed, body.kind),
         "query": query,

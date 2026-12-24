@@ -45,10 +45,10 @@
           openDialogs(host);
         } else {
           host.parentNode.removeChild(host);
-          toast("Nothing to show here yet.", "info");
+          toast(T("Nothing to show here yet."), "info");
         }
       })
-      .catch(function () { toast("Could not open that dialog. Is the feature available?", "error"); })
+      .catch(function () { toast(T("Could not open that dialog. Is the feature available?"), "error"); })
       .then(function () { if (trigger) trigger.removeAttribute("aria-busy"); });
   }
 
@@ -83,12 +83,12 @@
   });
 
   function copyText(text, input) {
-    function ok() { toast("Link copied."); }
+    function ok() { toast(T("Link copied.")); }
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(ok, fallback);
     } else { fallback(); }
     function fallback() {
-      try { input.select(); doc.execCommand("copy"); ok(); } catch (err) { toast("Press Ctrl+C to copy.", "info"); }
+      try { input.select(); doc.execCommand("copy"); ok(); } catch (err) { toast(T("Press Ctrl+C to copy."), "info"); }
     }
   }
 
@@ -212,16 +212,16 @@
   function commitMove(card, col, index) {
     var prev = card.getAttribute("data-stage-id"), stageId = col.getAttribute("data-stage-id");
     return postMove(card, stageId, index).then(function (res) {
-      if (!res.ok) { toast((res.j && res.j.error) || "Could not move the deal.", "error"); location.reload(); return; }
+      if (!res.ok) { toast((res.j && res.j.error) || T("Could not move the deal."), "error"); location.reload(); return; }
       card.setAttribute("data-stage-id", stageId);
       applyTotals(res.j.totals);
       $$(".pl-col").forEach(refreshEmpty);
       card.classList.add("moved");
       setTimeout(function () { card.classList.remove("moved"); }, 1300);
-      var msg = res.j.changed ? "Moved to " + res.j.stage + "." : "Order saved.";
+      var msg = res.j.changed ? T("Moved to {0}.", res.j.stage) : T("Order saved.");
       live(card.getAttribute("aria-label") + ": " + msg);
       if (res.j.changed && prev !== stageId) toast(msg);
-    }).catch(function () { toast("Could not move the deal.", "error"); location.reload(); });
+    }).catch(function () { toast(T("Could not move the deal."), "error"); location.reload(); });
   }
   function indexFor(body, y) {
     var cards = cardsOf(body).filter(function (c) { return c !== dragged; });
@@ -326,8 +326,8 @@
     $$(".pl-stage-row", list).forEach(function (r) { body.append("ids", r.getAttribute("data-stage-id")); });
     fetch(list.getAttribute("data-order-url"), { method: "POST", body: body, credentials: "same-origin", headers: { "HX-Request": "true" } })
       .then(function (r) {
-        if (r.ok) { toast("Order updated."); location.reload(); } else { toast("Could not save the order.", "error"); }
+        if (r.ok) { toast(T("Order updated.")); location.reload(); } else { toast(T("Could not save the order."), "error"); }
       })
-      .catch(function () { toast("Could not save the order.", "error"); });
+      .catch(function () { toast(T("Could not save the order."), "error"); });
   });
 })();

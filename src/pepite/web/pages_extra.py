@@ -23,6 +23,7 @@ from pepite.models import utcnow
 from pepite.search import CompanyFilters, PeopleFilters
 from pepite.web import i18n
 from pepite.web.deps import get_jobs, get_search, get_store, templates
+from pepite.web.i18n import L
 from pepite.web.pages import (
     clean_suppression,
     csrf,
@@ -45,27 +46,27 @@ DNS_TIMEOUT = 5.0
 # ---------------------------------------------------------------- settings
 
 SETTINGS_SECTIONS = [
-    ("overview", "/settings", "Workspace overview", "house"),
-    ("account", "/settings/account", "Account", "user"),
-    ("mailboxes", "/settings/mailboxes", "Mailboxes", "mail"),
-    ("sending", "/settings/sending", "Sending rules", "timer"),
-    ("email", "/settings/email-health", "Email setup and health", "mail-check"),
-    ("packs", "/settings/data-packs", "Data packs", "database"),
-    ("privacy", "/settings/privacy", "Unsubscribes & opt-out", "shield-check"),
-    ("deal-stages", "/settings/deal-stages", "Deal stages", "kanban"),
-    ("integrations", "/settings/integrations", "Integrations", "plug"),
-    ("api", "/settings/api", "API tokens", "key-round"),
-    ("about", "/settings/about", "About", "info"),
+    ("overview", "/settings", L("Workspace overview"), "house"),
+    ("account", "/settings/account", L("Account"), "user"),
+    ("mailboxes", "/settings/mailboxes", L("Mailboxes"), "mail"),
+    ("sending", "/settings/sending", L("Sending rules"), "timer"),
+    ("email", "/settings/email-health", L("Email setup and health"), "mail-check"),
+    ("packs", "/settings/data-packs", L("Data packs"), "database"),
+    ("privacy", "/settings/privacy", L("Unsubscribes & opt-out"), "shield-check"),
+    ("deal-stages", "/settings/deal-stages", L("Deal stages"), "kanban"),
+    ("integrations", "/settings/integrations", L("Integrations"), "plug"),
+    ("api", "/settings/api", L("API tokens"), "key-round"),
+    ("about", "/settings/about", L("About"), "info"),
 ]
 # How the settings menu groups its sections (like a collapsible tree).
 SETTINGS_GROUPS = [
     ("", ["overview"]),
-    ("Personal", ["account"]),
-    ("Outbound", ["mailboxes", "sending", "email", "privacy"]),
-    ("Data management", ["packs"]),
-    ("Deals", ["deal-stages"]),
-    ("Integrations", ["integrations", "api"]),
-    ("About", ["about"]),
+    (L("Personal"), ["account"]),
+    (L("Outbound"), ["mailboxes", "sending", "email", "privacy"]),
+    (L("Data management"), ["packs"]),
+    (L("Deals"), ["deal-stages"]),
+    (L("Integrations"), ["integrations", "api"]),
+    (L("About"), ["about"]),
 ]
 
 
@@ -150,9 +151,9 @@ def fmt_bytes(n: Any) -> str:
     size = float(n or 0)
     for unit in ("B", "KB", "MB", "GB"):
         if size < 1000 or unit == "GB":
-            return f"{size:,.0f} {unit}" if unit in ("B", "KB") else f"{size:,.1f} {unit}"
+            break
         size /= 1000
-    return f"{size:,.1f} GB"
+    return f"{i18n.number(size, 0 if unit in ('B', 'KB') else 1)} {i18n.tr(unit)}"
 
 
 templates.env.globals.setdefault("fmt_bytes", fmt_bytes)
@@ -246,7 +247,7 @@ async def settings_packs_countries_post(
     ]
     if action in ("install", "remove") and not countries:
         return done(request, "Pick a country first.", "/settings/data-packs", "error")
-    shown = ", ".join(names.get(cc, cc) for cc in countries)
+    shown = ", ".join(i18n.tr(names.get(cc, cc)) for cc in countries)
     if action == "install":
         payload: dict[str, Any] = {"action": "install", "countries": countries}
         label, msg = f"Download company data: {shown}", f"Downloading {shown}."
@@ -384,20 +385,20 @@ def _resolve(name: str, rtype: str) -> _Lookup:
     except dns.resolver.NoAnswer:
         return _Lookup(missing=True)
     except dns.exception.Timeout:
-        return _Lookup(problem="The DNS server did not answer within 5 seconds. Try again.")
+        return _Lookup(problem=L("The DNS server did not answer within 5 seconds. Try again."))
     except dns.resolver.NoNameservers:
-        return _Lookup(problem="No DNS server could answer this query.")
+        return _Lookup(problem=L("No DNS server could answer this query."))
     except dns.exception.DNSException:
-        return _Lookup(problem="The DNS lookup failed. Check your network connection.")
+        return _Lookup(problem=L("The DNS lookup failed. Check your network connection."))
     except Exception:
-        return _Lookup(problem="The DNS lookup could not be completed.")
+        return _Lookup(problem=L("The DNS lookup could not be completed."))
 
 
 def _check_mx(lk: _Lookup) -> dict[str, Any]:
     row: dict[str, Any] = {
         "key": "mx",
-        "label": "MX records",
-        "what": "Where mail for the domain is delivered.",
+        "label": L("MX records"),
+        "what": L("Where mail for the domain is delivered."),
     }
     if lk.problem:
         return {**row, "state": "error", "summary": lk.problem, "records": []}
@@ -406,23 +407,23 @@ def _check_mx(lk: _Lookup) -> dict[str, Any]:
             **row,
             "state": "fail",
             "records": [],
-            "summary": "This domain name does not exist in DNS.",
-            "hint": "Check the spelling, or register the domain first.",
+            "summary": L("This domain name does not exist in DNS."),
+            "hint": L("Check the spelling, or register the domain first."),
         }
     if lk.missing or not lk.records:
         return {
             **row,
             "state": "fail",
             "records": [],
-            "summary": "No MX records found. This domain cannot receive email.",
-            "hint": "Add MX records at your DNS provider (your mail host gives you the values).",
+            "summary": L("No MX records found. This domain cannot receive email."),
+            "hint": L("Add MX records at your DNS provider (your mail host gives you the values)."),
         }
     if all(r.split(" ", 1)[1] == "." for r in lk.records):
         return {
             **row,
             "state": "warn",
             "records": lk.records,
-            "summary": "The domain publishes a null MX: it says it receives no email.",
+            "summary": L("The domain publishes a null MX: it says it receives no email."),
         }
     n = len(lk.records)
     return {
@@ -437,7 +438,7 @@ def _check_spf(lk: _Lookup) -> dict[str, Any]:
     row: dict[str, Any] = {
         "key": "spf",
         "label": "SPF",
-        "what": "Which servers may send mail for the domain.",
+        "what": L("Which servers may send mail for the domain."),
     }
     if lk.problem:
         return {**row, "state": "error", "summary": lk.problem, "records": []}
@@ -447,23 +448,25 @@ def _check_spf(lk: _Lookup) -> dict[str, Any]:
             **row,
             "state": "fail",
             "records": [],
-            "summary": "This domain name does not exist in DNS.",
+            "summary": L("This domain name does not exist in DNS."),
         }
     if not spf:
         return {
             **row,
             "state": "fail",
             "records": [],
-            "summary": "No SPF record found.",
-            "hint": "Publish a TXT record starting with v=spf1 that lists your sending services.",
+            "summary": L("No SPF record found."),
+            "hint": L(
+                "Publish a TXT record starting with v=spf1 that lists your sending services."
+            ),
         }
     if len(spf) > 1:
         return {
             **row,
             "state": "fail",
             "records": spf,
-            "summary": "More than one SPF record found. Receivers treat this as an error.",
-            "hint": "Merge them into a single TXT record.",
+            "summary": L("More than one SPF record found. Receivers treat this as an error."),
+            "hint": L("Merge them into a single TXT record."),
         }
     rec = spf[0].lower()
     if rec.rstrip().endswith("+all") or rec.rstrip().endswith(" all"):
@@ -471,25 +474,25 @@ def _check_spf(lk: _Lookup) -> dict[str, Any]:
             **row,
             "state": "warn",
             "records": spf,
-            "summary": "The record allows any server to send as this domain.",
-            "hint": "End it with ~all or -all.",
+            "summary": L("The record allows any server to send as this domain."),
+            "hint": L("End it with ~all or -all."),
         }
     if rec.rstrip().endswith("?all"):
         return {
             **row,
             "state": "warn",
             "records": spf,
-            "summary": "The record is neutral about unknown servers.",
-            "hint": "End it with ~all or -all.",
+            "summary": L("The record is neutral about unknown servers."),
+            "hint": L("End it with ~all or -all."),
         }
-    return {**row, "state": "ok", "records": spf, "summary": "A single SPF record is published."}
+    return {**row, "state": "ok", "records": spf, "summary": L("A single SPF record is published.")}
 
 
 def _check_dmarc(lk: _Lookup) -> dict[str, Any]:
     row: dict[str, Any] = {
         "key": "dmarc",
         "label": "DMARC",
-        "what": "What receivers do with mail that fails SPF and DKIM.",
+        "what": L("What receivers do with mail that fails SPF and DKIM."),
     }
     if lk.problem:
         return {**row, "state": "error", "summary": lk.problem, "records": []}
@@ -499,8 +502,8 @@ def _check_dmarc(lk: _Lookup) -> dict[str, Any]:
             **row,
             "state": "fail",
             "records": [],
-            "summary": "No DMARC record found.",
-            "hint": "Publish a TXT record at _dmarc with v=DMARC1; p=none to start monitoring.",
+            "summary": L("No DMARC record found."),
+            "hint": L("Publish a TXT record at _dmarc with v=DMARC1; p=none to start monitoring."),
         }
     m = re.search(r"(?:^|;)\s*p\s*=\s*([a-z]+)", rec[0], re.I)
     policy = m.group(1).lower() if m else ""
@@ -509,8 +512,8 @@ def _check_dmarc(lk: _Lookup) -> dict[str, Any]:
             **row,
             "state": "warn",
             "records": rec,
-            "summary": "Policy is none: failures are reported but not acted on.",
-            "hint": "Move to p=quarantine or p=reject once reports look clean.",
+            "summary": L("Policy is none: failures are reported but not acted on."),
+            "hint": L("Move to p=quarantine or p=reject once reports look clean."),
         }
     if policy in ("quarantine", "reject"):
         return {**row, "state": "ok", "records": rec, "summary": f"Policy is {policy}."}
@@ -518,7 +521,7 @@ def _check_dmarc(lk: _Lookup) -> dict[str, Any]:
         **row,
         "state": "warn",
         "records": rec,
-        "summary": "The record has no readable policy (p=).",
+        "summary": L("The record has no readable policy (p=)."),
     }
 
 
@@ -526,7 +529,7 @@ def _check_dkim(lk: _Lookup, selector: str) -> dict[str, Any]:
     row: dict[str, Any] = {
         "key": "dkim",
         "label": f"DKIM ({selector})",
-        "what": "A public key receivers use to verify signed mail.",
+        "what": L("A public key receivers use to verify signed mail."),
     }
     if lk.problem:
         return {**row, "state": "error", "summary": lk.problem, "records": []}
@@ -537,10 +540,10 @@ def _check_dkim(lk: _Lookup, selector: str) -> dict[str, Any]:
             "state": "fail",
             "records": [],
             "summary": f"No DKIM key found at {selector}._domainkey.",
-            "hint": "Check the selector name with your mail provider.",
+            "hint": L("Check the selector name with your mail provider."),
         }
     short = [r if len(r) <= 120 else r[:117] + "..." for r in rec]
-    return {**row, "state": "ok", "records": short, "summary": "A DKIM public key is published."}
+    return {**row, "state": "ok", "records": short, "summary": L("A DKIM public key is published.")}
 
 
 def run_dns_checks(domain: str, selector: str = "") -> list[dict[str, Any]]:
@@ -626,15 +629,15 @@ def run_domain_health(domain: str, selector: str = "") -> list[dict[str, Any]]:
             {
                 "key": "dkim",
                 "label": "DKIM",
-                "what": "A public key receivers use to verify signed mail.",
+                "what": L("A public key receivers use to verify signed mail."),
                 "state": "error" if broken else "unknown",
                 "records": [],
                 "summary": (
                     dkim_rows[0]["summary"]
                     if broken
-                    else "No DKIM key found under the usual selector names."
+                    else L("No DKIM key found under the usual selector names.")
                 ),
-                "hint": "Check the domain with your DKIM selector to be sure.",
+                "hint": L("Check the domain with your DKIM selector to be sure."),
             }
         )
     return rows
@@ -661,8 +664,8 @@ def health_verdict(domains: list[str], saved: dict[str, Any]) -> dict[str, str]:
     if not domains:
         return {
             "key": "none",
-            "label": "Not set up",
-            "tip": "Connect a mailbox and run a check to see how your domain is set up.",
+            "label": L("Not set up"),
+            "tip": L("Connect a mailbox and run a check to see how your domain is set up."),
         }
     states: list[str] = []
     for d in domains:
@@ -672,19 +675,21 @@ def health_verdict(domains: list[str], saved: dict[str, Any]) -> dict[str, str]:
     if not states or all(st == "error" for st in states):
         return {
             "key": "unchecked",
-            "label": "Not checked yet",
-            "tip": "Press Run a check to look up MX, SPF, DKIM and DMARC for your sending domains.",
+            "label": L("Not checked yet"),
+            "tip": L(
+                "Press Run a check to look up MX, SPF, DKIM and DMARC for your sending domains."
+            ),
         }
     if any(st in ("fail", "warn") for st in states):
         return {
             "key": "work",
-            "label": "Needs work",
-            "tip": "At least one DNS record is missing or worth reviewing. See the Domains tab.",
+            "label": L("Needs work"),
+            "tip": L("At least one DNS record is missing or worth reviewing. See the Domains tab."),
         }
     return {
         "key": "good",
         "label": "Good",
-        "tip": "MX, SPF and DMARC pass for every sending domain.",
+        "tip": L("MX, SPF and DMARC pass for every sending domain."),
     }
 
 
@@ -874,9 +879,9 @@ def hub_groups(request: Request) -> list[dict[str, Any]]:
     T = lambda key, done, verb, text, label, href: {  # noqa: E731
         "key": key,
         "done": bool(done),
-        "verb": verb,
-        "text": text,
-        "label": label,
+        "verb": L(verb),
+        "text": L(text),
+        "label": L(label),
         "href": href,
     }
     groups = [
@@ -1057,6 +1062,7 @@ def hub_groups(request: Request) -> list[dict[str, Any]]:
     ]
     first = next((t for g in groups for t in g["tasks"] if not t["done"]), None)
     for g in groups:
+        g["title"], g["desc"] = L(g["title"]), L(g["desc"])
         for t in g["tasks"]:
             t["primary"] = t is first
         g["done"] = sum(1 for t in g["tasks"] if t["done"])
@@ -1245,23 +1251,23 @@ def _job_link(job: Any) -> tuple[str, str] | None:
     if job.status != "done":
         return None
     if job.kind == "enrich_csv":
-        return f"/api/enrich/{job.id}/result.csv", "Download CSV"
+        return f"/api/enrich/{job.id}/result.csv", L("Download CSV")
     if job.kind == "find_email":
         pid = (job.payload or {}).get("person_id")
-        return (f"/people/{pid}", "View person") if pid else ("/people", "View people")
+        return (f"/people/{pid}", L("View person")) if pid else ("/people", L("View people"))
     cid = (job.payload or {}).get("company_id")
-    return (f"/companies/{cid}", "View company") if cid else ("/people", "View people")
+    return (f"/companies/{cid}", L("View company")) if cid else ("/people", L("View people"))
 
 
 def _job_detail(job: Any) -> str:
     if job.status == "failed":
-        return (job.error or "The job failed.")[:140]
+        return (job.error or L("The job failed."))[:140]
     res = job.result or {}
     bits = []
     if "people" in res:
-        bits.append(f"{res['people']} people found")
+        bits.append(i18n.t("{n} people found", n=res["people"]))
     if "emails" in res:
-        bits.append(f"{res['emails']} emails")
+        bits.append(i18n.t("{n} emails", n=res["emails"]))
     return " · ".join(bits)
 
 
@@ -1321,7 +1327,7 @@ def notifications_partial(request: Request, jobs: Any = Depends(get_jobs)) -> Re
                     "ts": r.finished_at or r.started_at,
                     "detail": r.summary,
                     "href": f"/workflows/{r.workflow_id}#runs",
-                    "href_label": "View run",
+                    "href_label": L("View run"),
                     "icon": "workflow",
                 }
             )
@@ -1334,7 +1340,7 @@ def notifications_partial(request: Request, jobs: Any = Depends(get_jobs)) -> Re
                     "ts": n.created_at,
                     "detail": n.body,
                     "href": n.href,
-                    "href_label": "Open" if n.href else None,
+                    "href_label": L("Open") if n.href else None,
                     "icon": "bell",
                 }
             )
@@ -1359,12 +1365,12 @@ def notifications_partial(request: Request, jobs: Any = Depends(get_jobs)) -> Re
                     items.append(
                         {
                             "id": f"act-{a.id}",
-                            "label": "New reply",
+                            "label": L("New reply"),
                             "status": "done",
                             "ts": a.created_at,
                             "detail": a.summary,
                             "href": _activity_href(a),
-                            "href_label": "Open",
+                            "href_label": L("Open"),
                             "icon": "mail",
                         }
                     )
@@ -1378,12 +1384,12 @@ def notifications_partial(request: Request, jobs: Any = Depends(get_jobs)) -> Re
         items.append(
             {
                 "id": "sys-integrations",
-                "label": "No webhook or integration is connected yet.",
+                "label": L("No webhook or integration is connected yet."),
                 "status": "done",
                 "ts": datetime(2000, 1, 1, tzinfo=utcnow().tzinfo),
                 "detail": "",
                 "href": "/settings/integrations",
-                "href_label": "Go to Integrations",
+                "href_label": L("Go to Integrations"),
                 "icon": "plug",
                 "system": True,
             }

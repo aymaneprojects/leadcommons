@@ -43,8 +43,8 @@
   function copyText(text, btn) {
     function ok() {
       var label = btn.getAttribute("title") || "";
-      btn.setAttribute("title", "Copied");
-      if (btn.textContent.trim()) { var old = btn.innerHTML; btn.textContent = "Copied"; setTimeout(function () { btn.innerHTML = old; }, 1500); }
+      btn.setAttribute("title", T("Copied"));
+      if (btn.textContent.trim()) { var old = btn.innerHTML; btn.textContent = T("Copied"); setTimeout(function () { btn.innerHTML = old; }, 1500); }
       else setTimeout(function () { btn.setAttribute("title", label); }, 1500);
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, ok);
@@ -129,7 +129,7 @@
       var go = $("[data-welcome-go]", wo);
       wo.addEventListener("change", function () {
         go.disabled = !$("input:checked", wo);
-        if (go.disabled) go.title = "Pick one of the options first"; else go.removeAttribute("title");
+        if (go.disabled) go.title = T("Pick one of the options first"); else go.removeAttribute("title");
       });
       wo.addEventListener("submit", function (e) {
         e.preventDefault();
@@ -157,42 +157,42 @@
       var f = attIn.files && attIn.files[0]; if (!f) return;
       var ext = (f.name.split(".").pop() || "").toLowerCase();
       attReset(); attIn.value = "";
-      if (["csv", "txt", "md", "text"].indexOf(ext) < 0) { say("Only .csv, .txt and .md files can be attached."); return; }
+      if (["csv", "txt", "md", "text"].indexOf(ext) < 0) { say(T("Only .csv, .txt and .md files can be attached.")); return; }
       attFile = f; att.hidden = false; attLabel.textContent = f.name + " · " + human(f.size);
       if (ext === "csv") {
         attEnrich.hidden = false;
-        say(f.size > 5242880 ? "This file is over 5 MB, the limit for enrichment." : "A CSV can be imported and enriched with emails. Nothing is sent anywhere.");
+        say(f.size > 5242880 ? T("This file is over 5 MB, the limit for enrichment.") : T("A CSV can be imported and enriched with emails. Nothing is sent anywhere."));
         return;
       }
       var rd = new FileReader();
       rd.onload = function () {
         attName.value = f.name; attText.value = String(rd.result || "").slice(0, 20000);
         ta.required = false;
-        say("Added as context for this chat" + (f.size > 40000 ? " (the first part of the file)." : "."));
+        say(f.size > 40000 ? T("Added as context for this chat (the first part of the file).") : T("Added as context for this chat."));
       };
-      rd.onerror = function () { say("That file could not be read."); };
+      rd.onerror = function () { say(T("That file could not be read.")); };
       rd.readAsText(f.slice(0, 40000));
     });
     attEnrich.addEventListener("click", function () {
       if (attEnrich.getAttribute("aria-disabled") === "true") { say(attEnrich.getAttribute("title")); return; }
       if (!attFile || !window.fetch) return;
       var fd = new FormData(); fd.append("file", attFile);
-      attEnrich.disabled = true; say("Uploading…");
+      attEnrich.disabled = true; say(T("Uploading…"));
       fetch("/api/enrich", { method: "POST", body: fd, credentials: "same-origin" })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
-          if (!res.ok || !res.j.job_id) { attEnrich.disabled = false; say(String(res.j.detail || "Upload failed.")); return; }
-          say("Enriching… you can keep chatting, the job runs in the background.");
+          if (!res.ok || !res.j.job_id) { attEnrich.disabled = false; say(String(res.j.detail || T("Upload failed."))); return; }
+          say(T("Enriching… you can keep chatting, the job runs in the background."));
           var timer = setInterval(function () {
             fetch("/api/jobs/" + encodeURIComponent(res.j.job_id), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
               if (j.status === "done") {
-                clearInterval(timer); attEnrich.disabled = false; attStatus.textContent = "Done. ";
-                attStatus.appendChild(el("a", { href: "/api/enrich/" + encodeURIComponent(res.j.job_id) + "/result.csv", text: "Download the enriched CSV" }));
-              } else if (j.status === "failed") { clearInterval(timer); attEnrich.disabled = false; say("Failed: " + String(j.error || "unknown error")); }
+                clearInterval(timer); attEnrich.disabled = false; attStatus.textContent = T("Done.") + " ";
+                attStatus.appendChild(el("a", { href: "/api/enrich/" + encodeURIComponent(res.j.job_id) + "/result.csv", text: T("Download the enriched CSV") }));
+              } else if (j.status === "failed") { clearInterval(timer); attEnrich.disabled = false; say(T("Failed: {0}", j.error || T("unknown error"))); }
             });
           }, 1500);
         })
-        .catch(function () { attEnrich.disabled = false; say("Upload failed."); });
+        .catch(function () { attEnrich.disabled = false; say(T("Upload failed.")); });
     });
     form.addEventListener("htmx:afterRequest", function (e) { if (e.detail.successful && attText.value) attReset(); });
     form.addEventListener("htmx:configRequest", function () { /* fields are plain inputs: nothing to add */ });
@@ -201,10 +201,10 @@
     var mic = $("[data-mic]"), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (mic && doc.documentElement.dataset.app === "desktop") {
       /* The desktop app's engine has no speech service: point to the system's own dictation. */
-      mic.setAttribute("title", "Use your computer's dictation in the message box: Windows key + H on Windows, Fn twice (or the mic key) on a Mac.");
+      mic.setAttribute("title", T("Use your computer's dictation in the message box: Windows key + H on Windows, Fn twice (or the mic key) on a Mac."));
     } else if (mic && SR) {
       mic.removeAttribute("aria-disabled");
-      mic.setAttribute("title", "Dictate. Your browser may send the audio to its own speech service.");
+      mic.setAttribute("title", T("Dictate. Your browser may send the audio to its own speech service."));
       var rec = null, base = "";
       mic.addEventListener("click", function () {
         if (rec) { rec.stop(); return; }
@@ -214,7 +214,7 @@
           var out = ""; for (var i = 0; i < ev.results.length; i++) out += ev.results[i][0].transcript;
           ta.value = base + out; grow(); slashFilter();
         };
-        rec.onerror = function (ev) { say(ev.error === "not-allowed" ? "Microphone access was blocked in the browser." : "Dictation stopped (" + ev.error + ")."); };
+        rec.onerror = function (ev) { say(ev.error === "not-allowed" ? T("Microphone access was blocked in the browser.") : T("Dictation stopped ({0}).", ev.error)); };
         rec.onend = function () { rec = null; mic.classList.remove("on"); mic.setAttribute("aria-pressed", "false"); ta.focus(); };
         try { rec.start(); mic.classList.add("on"); mic.setAttribute("aria-pressed", "true"); } catch (err) { rec = null; }
       });
@@ -239,7 +239,7 @@
       return s;
     }
     function removeBtn(row) {
-      var b = el("button", { type: "button", "class": "btn ghost icon-only", "aria-label": "Remove this row", title: "Remove" }, [svg("x")]);
+      var b = el("button", { type: "button", "class": "btn ghost icon-only", "aria-label": T("Remove this row"), title: T("Remove") }, [svg("x")]);
       b.addEventListener("click", function () { row.remove(); renumber(); });
       return b;
     }
@@ -258,12 +258,12 @@
 
     function valueControl(i, field, value) {
       var kind = cfg.fields[field].kind, name = "cond_value_" + i;
-      if (kind === "country") return select(name, [["", "Choose…"]].concat(cfg.countries), value);
-      if (kind === "size") return select(name, [["", "Choose…"]].concat(cfg.sizes.map(function (s) { return [s, s + " employees"]; })), value);
-      if (kind === "seniority") return select(name, [["", "Choose…"]].concat(cfg.seniorities), value);
-      if (kind === "status") return select(name, [["", "Choose…"]].concat(cfg.statuses.map(function (s) { return [s, s.replace("_", " ")]; })), value);
-      if (kind === "list") return select(name, [["", "Choose…"]].concat(cfg.lists.map(function (l) { return [l.id, l.name + " (" + l.kind + ")"]; })), value);
-      return el("input", { type: "text", name: name, value: value || "", placeholder: "Value", required: "required" });
+      if (kind === "country") return select(name, [["", T("Choose…")]].concat(cfg.countries), value);
+      if (kind === "size") return select(name, [["", T("Choose…")]].concat(cfg.sizes.map(function (s) { return [s, s + " employees"]; })), value);
+      if (kind === "seniority") return select(name, [["", T("Choose…")]].concat(cfg.seniorities), value);
+      if (kind === "status") return select(name, [["", T("Choose…")]].concat(cfg.statuses.map(function (s) { return [s, s.replace("_", " ")]; })), value);
+      if (kind === "list") return select(name, [["", T("Choose…")]].concat(cfg.lists.map(function (l) { return [l.id, l.name + " (" + T(l.kind) + ")"]; })), value);
+      return el("input", { type: "text", name: name, value: value || "", placeholder: T("Value"), required: "required" });
     }
     function addCondition(c) {
       var i = counter++;
@@ -293,20 +293,20 @@
       function build(t, a) {
         param.textContent = "";
         if (t === "add_to_list") {
-          param.appendChild(select("action_arg_" + i, [["", "Choose a list…"]].concat(cfg.lists.map(function (l) { return [l.id, l.name + " (" + l.kind + ")"]; })), a.list_id));
-          if (!cfg.lists.length) param.appendChild(el("span", { "class": "hint", text: "Create a list first (Lists page)." }));
+          param.appendChild(select("action_arg_" + i, [["", T("Choose a list…")]].concat(cfg.lists.map(function (l) { return [l.id, l.name + " (" + T(l.kind) + ")"]; })), a.list_id));
+          if (!cfg.lists.length) param.appendChild(el("span", { "class": "hint", text: T("Create a list first (Lists page).") }));
         } else if (t === "enroll") {
-          param.appendChild(select("action_arg_" + i, [["", cfg.sequences.length ? "Choose a sequence…" : "No sequence yet"]].concat(cfg.sequences.map(function (s) { return [s.id, s.name]; })), a.sequence_id));
+          param.appendChild(select("action_arg_" + i, [["", cfg.sequences.length ? T("Choose a sequence…") : T("No sequence yet")]].concat(cfg.sequences.map(function (s) { return [s.id, s.name]; })), a.sequence_id));
         } else if (t === "create_task") {
-          param.appendChild(el("input", { type: "text", name: "action_arg_" + i, value: a.title || "Follow up with {name}", placeholder: "Task title", maxlength: "200" }));
-          param.appendChild(select("action_kind_" + i, cfg.taskKinds.map(function (k) { return [k, k]; }), a.kind || "action"));
-          param.appendChild(el("input", { type: "number", name: "action_extra_" + i, min: "0", max: "365", value: a.due_days === undefined ? 2 : a.due_days, title: "Due in days", "aria-label": "Due in days" }));
+          param.appendChild(el("input", { type: "text", name: "action_arg_" + i, value: a.title || T("Follow up with {name}"), placeholder: T("Task title"), maxlength: "200" }));
+          param.appendChild(select("action_kind_" + i, cfg.taskKinds.map(function (k) { return [k, T(k)]; }), a.kind || "action"));
+          param.appendChild(el("input", { type: "number", name: "action_extra_" + i, min: "0", max: "365", value: a.due_days === undefined ? 2 : a.due_days, title: T("Due in days"), "aria-label": T("Due in days") }));
         } else if (t === "webhook") {
           param.appendChild(el("input", { type: "url", name: "action_arg_" + i, value: a.url || "", placeholder: "https://example.com/hook", required: "required" }));
         } else if (t === "notify") {
-          param.appendChild(el("input", { type: "text", name: "action_arg_" + i, value: a.message || "Workflow notification for {name}", maxlength: "300" }));
+          param.appendChild(el("input", { type: "text", name: "action_arg_" + i, value: a.message || T("Workflow notification for {name}"), maxlength: "300" }));
         } else {
-          param.appendChild(el("span", { "class": "muted", text: "No setting needed." }));
+          param.appendChild(el("span", { "class": "muted", text: T("No setting needed.") }));
         }
       }
       tSel.addEventListener("change", function () { build(tSel.value, {}); });
@@ -330,7 +330,7 @@
     if (freq) freq.addEventListener("change", function () { wd.hidden = freq.value !== "weekly"; });
     var saved = $("[data-saved]");
     if (saved) {
-      cfg.saved.forEach(function (s, k) { saved.appendChild(opt(String(k), s.name + " (" + s.kind + ")")); });
+      cfg.saved.forEach(function (s, k) { saved.appendChild(opt(String(k), s.name + " (" + T(s.kind) + ")")); });
       saved.addEventListener("change", function () {
         var s = cfg.saved[Number(saved.value)];
         if (!s) return;

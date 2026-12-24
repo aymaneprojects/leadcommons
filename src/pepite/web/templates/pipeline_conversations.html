@@ -30,7 +30,7 @@
         {{ avatar(t.name, "pe" if t.kind == "person" else "co", logo=co_logo(t.id)) }}
         <span class="pl-thread-main">
           <span class="pl-thread-top"><b>{{ t.name }}</b><time class="muted">{{ ago(t.last.created_at) }}</time></span>
-          <span class="pl-thread-sub muted">{{ pi(pl_kinds.get(t.last.kind, ("circle-dot", ""))[0], "sm") }} {{ t.last.summary }}</span>
+          <span class="pl-thread-sub muted">{{ pi(pl_kinds.get(t.last.kind, ("circle-dot", ""))[0], "sm") }} {{ t.last.summary if t.last.kind == "note" else t.last.summary|msg }}</span>
         </span>
         <span class="chip plain n">{{ t.n }}</span>
       </a>

@@ -106,19 +106,19 @@
         return '<option value="' + esc(x.key) + '"' + (x.key === key ? " selected" : "") + ">" + esc(x.label) + "</option>";
       }).join("");
       return '<li class="fld' + (locked ? " locked" : "") + '" data-fld="' + esc(key) + '"' + (locked ? "" : ' draggable="true"') + ">" +
-        '<button type="button" class="fld-grip" data-fld-grip aria-label="Move ' + esc(col.label) + '"' + (locked ? ' disabled aria-disabled="true" title="This column stays in place"' : ' title="Drag, or use the arrow keys"') + ">" + svg("grip-vertical", "sm") + "</button>" +
-        '<span class="fld-sel">' + svg(icons[key] || "list", "sm") + '<select data-fld-swap aria-label="Field in position ' + (i + 1) + '"' + (locked ? " disabled" : "") + ">" + opts + "</select>" + svg(locked ? "lock" : "chevron-down", "sm fld-caret") + "</span>" +
-        '<button type="button" class="fld-x" data-fld-remove aria-label="Remove ' + esc(col.label) + '"' + (locked ? ' disabled aria-disabled="true" title="Always shown"' : ' title="Remove from the table"') + ">" + svg("x", "sm") + "</button></li>";
+        '<button type="button" class="fld-grip" data-fld-grip aria-label="' + esc(T("Move {0}", col.label)) + '"' + (locked ? ' disabled aria-disabled="true" title="' + T("This column stays in place") + '"' : ' title="' + T("Drag, or use the arrow keys") + '"') + ">" + svg("grip-vertical", "sm") + "</button>" +
+        '<span class="fld-sel">' + svg(icons[key] || "list", "sm") + '<select data-fld-swap aria-label="' + T("Field in position {0}", i + 1) + '"' + (locked ? " disabled" : "") + ">" + opts + "</select>" + svg(locked ? "lock" : "chevron-down", "sm fld-caret") + "</span>" +
+        '<button type="button" class="fld-x" data-fld-remove aria-label="' + esc(T("Remove {0}", col.label)) + '"' + (locked ? ' disabled aria-disabled="true" title="' + T("Always shown") + '"' : ' title="' + T("Remove from the table") + '"') + ">" + svg("x", "sm") + "</button></li>";
     });
     rows.push('<li class="fld locked"><span class="fld-grip">' + svg("grip-vertical", "sm") + '</span><span class="fld-sel">' + svg("ellipsis", "sm") +
-      '<span class="fld-fixed">Actions</span>' + svg("lock", "sm fld-caret") + '</span><span class="fld-x" aria-hidden="true">' + svg("x", "sm") + "</span></li>");
+      '<span class="fld-fixed">' + T("Actions") + "</span>" + svg("lock", "sm fld-caret") + '</span><span class="fld-x" aria-hidden="true">' + svg("x", "sm") + "</span></li>");
     list.innerHTML = rows.join("");
     var avail = $("[data-fld-avail]", c), hidden = swappable.filter(function (x) { return order.indexOf(x.key) < 0; });
     if (avail) {
       avail.innerHTML = hidden.length ? hidden.map(function (x) {
         return '<li data-col-row data-text="' + esc(x.label.toLowerCase()) + '"><button type="button" class="fld-avail-btn" data-fld-addkey="' + esc(x.key) + '">' +
           svg(icons[x.key] || "list", "sm") + "<span>" + esc(x.label) + "</span>" + svg("plus", "sm") + "</button></li>";
-      }).join("") : '<li class="muted fld-none">Every field is already in the table.</li>';
+      }).join("") : '<li class="muted fld-none">' + T("Every field is already in the table.") + "</li>";
     }
     $$("[data-fld-hidden]", c).forEach(function (el) { el.textContent = String(hidden.length); });
   }
@@ -197,7 +197,7 @@
       var tag = doc.createElement("span"); tag.className = "tag";
       var hid = doc.createElement("input"); hid.type = "hidden"; hid.name = name; hid.value = v;
       var tt = doc.createElement("span"); tt.className = "tt"; tt.textContent = v;
-      var x = doc.createElement("a"); x.className = "tx"; x.href = "#"; x.setAttribute("data-tag-remove", ""); x.setAttribute("aria-label", "Remove " + v); x.textContent = "×";
+      var x = doc.createElement("a"); x.className = "tx"; x.href = "#"; x.setAttribute("data-tag-remove", ""); x.setAttribute("aria-label", T("Remove {0}", v)); x.textContent = "×";
       tag.appendChild(hid); tag.appendChild(tt); tag.appendChild(x);
       input.parentNode.insertBefore(tag, input);
       fire(hid, "change");
@@ -276,7 +276,7 @@
       fetch(base + "&" + params.toString(), { credentials: "same-origin" })
         .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
         .then(function (html) { if (seq === countSeq) out.innerHTML = html; })
-        .catch(function () { if (seq === countSeq) out.textContent = "Count unavailable"; });
+        .catch(function () { if (seq === countSeq) out.textContent = T("Count unavailable"); });
     }, delay === undefined ? 350 : delay);
   }
   function filterModalRows(q) {
@@ -334,7 +334,7 @@
       fetch("/partials/save-summary", { method: "POST", body: new FormData(form), credentials: "same-origin" })
         .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
         .then(function (html) { if (seq === sumSeq) out.innerHTML = html; })
-        .catch(function () { if (seq === sumSeq) out.innerHTML = '<p class="muted">The summary is not available right now. Save still works.</p>'; });
+        .catch(function () { if (seq === sumSeq) out.innerHTML = '<p class="muted">' + T("The summary is not available right now. Save still works.") + "</p>"; });
     }, delay === undefined ? 120 : delay);
   }
   function syncSaveForm() {
@@ -350,7 +350,7 @@
   function openSave() {
     var d = $("#save-dialog"); if (!d) return;
     updateSelCount(); syncSaveForm();
-    var out = $("[data-save-summary]", d); if (out) out.innerHTML = '<p class="muted">Working out what Save will do…</p>';
+    var out = $("[data-save-summary]", d); if (out) out.innerHTML = '<p class="muted">' + T("Working out what Save will do…") + "</p>";
     if (d.showModal && !d.open) d.showModal();
     refreshSummary(0);
   }
@@ -379,9 +379,9 @@
     var empty = $("[data-vempty]", menu);
     if (empty) {
       empty.hidden = n > 0;
-      empty.textContent = q ? "No saved search matches." : vtab === "starred"
-        ? "Nothing starred yet. Open the menu of one of your searches and choose Star."
-        : "You have not saved a search yet. Apply some filters, then use Create saved search.";
+      empty.textContent = q ? T("No saved search matches.") : vtab === "starred"
+        ? T("Nothing starred yet. Open the menu of one of your searches and choose Star.")
+        : T("You have not saved a search yet. Apply some filters, then use Create saved search.");
     }
     $$("[data-vtab]", menu).forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-vtab") === vtab)); });
   }
@@ -475,7 +475,7 @@
       if (id === "save-dialog" || id === "task-dialog" || id === "list-dialog") updateSelCount();
       if (id === "save-dialog") {
         syncSaveForm();
-        var so = $("[data-save-summary]"); if (so) so.innerHTML = '<p class="muted">Working out what Save will do…</p>';
+        var so = $("[data-save-summary]"); if (so) so.innerHTML = '<p class="muted">' + T("Working out what Save will do…") + "</p>";
         refreshSummary(0);
       }
       if (id === "allf-dialog") { applyPins(); refreshCount(0); }
@@ -483,7 +483,7 @@
     }
     if (t.closest("[data-col-reset]")) {
       var c = chooser(); if (c) { lsDel(c.getAttribute("data-key")); applyCols(); }
-      var lv = c && $("[data-fld-live]", c); if (lv) lv.textContent = "Columns reset to the default set";
+      var lv = c && $("[data-fld-live]", c); if (lv) lv.textContent = T("Columns reset to the default set");
       return;
     }
     if ((el = t.closest("[data-clear-selection]"))) {
@@ -508,7 +508,7 @@
     if ((el = t.closest("[data-copy-value]"))) {
       e.stopPropagation();
       var text = el.getAttribute("data-copy-value");
-      var done = function () { toast("Copied " + text); };
+      var done = function () { toast(T("Copied {0}", text)); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
       else {
         var ta = doc.createElement("textarea"); ta.value = text; doc.body.appendChild(ta); ta.select();
@@ -547,7 +547,7 @@
           try { var msg = JSON.parse(trig).toast; doc.body.dispatchEvent(new CustomEvent("toast", { detail: msg, bubbles: true })); } catch (err) { /* no toast */ }
           if (trig && trig.indexOf('"error"') >= 0) t.checked = !t.checked;
         })
-        .catch(function () { t.checked = !t.checked; toast("Could not save the setting."); });
+        .catch(function () { t.checked = !t.checked; toast(T("Could not save the setting.")); });
     } else if (t.matches("[data-page-select]")) {
       var url = t.value;
       if (window.htmx) {
@@ -645,7 +645,7 @@
     var out = box.querySelector("[data-ai-out]");
     var text = (input.value || "").trim();
     if (!text) { input.focus(); return; }
-    out.textContent = "Reading your request…";
+    out.textContent = T("Reading your request…");
     try {
       var r = await fetch("/api/ai/parse", {
         method: "POST",
@@ -655,13 +655,13 @@
       if (!r.ok) throw new Error("HTTP " + r.status);
       var d = await r.json();
       if (!d.query) {
-        out.textContent = "Nothing to turn into filters. Try a country, a size, an industry or a job title.";
+        out.textContent = T("Nothing to turn into filters. Try a country, a size, an industry or a job title.");
         return;
       }
       out.textContent = (d.explanation || []).join(" · ");
       window.location.assign(d.url);
     } catch (e) {
-      out.textContent = "AI search is unavailable right now. Use the filters on the left.";
+      out.textContent = T("AI search is unavailable right now. Use the filters on the left.");
     }
   }
   document.addEventListener("click", function (e) {
@@ -704,8 +704,8 @@
       h.innerHTML = html;
       var dlg = $("dialog", h);
       if (!dlg) {
-        h.innerHTML = '<dialog class="sd host-fragment"><header class="allf-head"><h2>Details</h2>' +
-          '<button type="button" class="btn ghost icon-only close-dlg" aria-label="Close">×</button></header>' +
+        h.innerHTML = '<dialog class="sd host-fragment"><header class="allf-head"><h2>' + T("Details") + "</h2>" +
+          '<button type="button" class="btn ghost icon-only close-dlg" aria-label="' + T("Close") + '">×</button></header>' +
           '<div class="sd-body"></div></dialog>';
         dlg = $("dialog", h); $(".sd-body", dlg).innerHTML = html;
       }
@@ -713,7 +713,7 @@
       dlg.addEventListener("close", function () { h.innerHTML = ""; });
       if (dlg.showModal) dlg.showModal();
     }).catch(function (status) {
-      toast(status === 404 ? "This action is not available in this build yet." : "Could not open it (" + status + ").", "error");
+      toast(status === 404 ? T("This action is not available in this build yet.") : T("Could not open it ({0}).", status), "error");
     });
   }
 
@@ -728,7 +728,7 @@
   function initLazy() {
     $$("[data-lazy-src]").forEach(function (el) {
       if (!el.closest("[hidden]")) {
-        loadInto(el, el.getAttribute("data-lazy-src"), el.getAttribute("data-lazy-fail") || "The activity timeline is not available in this build yet.");
+        loadInto(el, el.getAttribute("data-lazy-src"), el.getAttribute("data-lazy-fail") || T("The activity timeline is not available in this build yet."));
       }
     });
   }
@@ -738,14 +738,14 @@
   var aiMode = "prompt";
   function openAi(mode, text) {
     var ids = selected();
-    if (!ids.length) { toast("Select some rows first, then run a prompt on them."); return; }
+    if (!ids.length) { toast(T("Select some rows first, then run a prompt on them.")); return; }
     var dlg = $("#ai-dialog"); if (!dlg) return;
     aiMode = mode;
-    $("[data-ai-title]", dlg).textContent = mode === "formula" ? "Generate a formula column" : "Run a custom prompt";
-    $("[data-ai-label]", dlg).textContent = mode === "formula" ? "Describe the value to compute" : "Your prompt";
-    $("[data-ai-prompt]", dlg).placeholder = mode === "formula" ? "e.g. Number of employees at the top of the range" : $("[data-ai-prompt]", dlg).placeholder;
+    $("[data-ai-title]", dlg).textContent = mode === "formula" ? T("Generate a formula column") : T("Run a custom prompt");
+    $("[data-ai-label]", dlg).textContent = mode === "formula" ? T("Describe the value to compute") : T("Your prompt");
+    $("[data-ai-prompt]", dlg).placeholder = mode === "formula" ? T("e.g. Number of employees at the top of the range") : $("[data-ai-prompt]", dlg).placeholder;
     $("[data-ai-prompt]", dlg).value = text || "";
-    $("[data-ai-status]", dlg).textContent = ids.length > 25 ? "Only the first 25 selected rows are sent." : "";
+    $("[data-ai-status]", dlg).textContent = ids.length > 25 ? T("Only the first 25 selected rows are sent.") : "";
     $$("[data-sel-count]", dlg).forEach(function (el) { el.textContent = String(ids.length); });
     dlg.showModal();
     $("[data-ai-prompt]", dlg).focus();
@@ -756,37 +756,37 @@
     var head = $("table.data thead tr"); if (!head) return;
     var th = doc.createElement("th");
     th.setAttribute("data-temp", ""); th.scope = "col"; th.title = title;
-    th.textContent = "AI: " + (title.length > 24 ? title.slice(0, 24) + "…" : title);
+    th.textContent = T("AI: ") + (title.length > 24 ? title.slice(0, 24) + "…" : title);
     var x = doc.createElement("button");
     x.type = "button"; x.className = "btn ghost icon-only sm temp-x"; x.setAttribute("data-temp-remove", "");
-    x.setAttribute("aria-label", "Remove this column"); x.title = "Remove this column"; x.textContent = "×";
+    x.setAttribute("aria-label", T("Remove this column")); x.title = T("Remove this column"); x.textContent = "×";
     th.appendChild(x);
     head.insertBefore(th, $("th.addcol", head));
     $$("table.data tbody tr").forEach(function (tr) {
       var td = doc.createElement("td"); td.setAttribute("data-temp", "");
       var id = tr.getAttribute("data-id");
       if (id && answers[id] !== undefined) td.textContent = answers[id];
-      else { td.textContent = "Not run"; td.className = "na"; }
+      else { td.textContent = T("Not run"); td.className = "na"; }
       tr.insertBefore(td, $("td.ract", tr));
     });
   }
   function runAi() {
     var dlg = $("#ai-dialog"), status = $("[data-ai-status]", dlg);
     var prompt = $("[data-ai-prompt]", dlg).value.trim(), ids = selected().slice(0, 25);
-    if (!prompt) { status.textContent = "Write a prompt first."; return; }
+    if (!prompt) { status.textContent = T("Write a prompt first."); return; }
     var btn = $("[data-ai-run]", dlg); btn.disabled = true;
-    status.textContent = "Asking your model about " + ids.length + " row" + (ids.length === 1 ? "" : "s") + "…";
+    status.textContent = ids.length === 1 ? T("Asking your model about 1 row…") : T("Asking your model about {0} rows…", ids.length);
     var fd = new FormData();
     fd.append("kind", dlg.getAttribute("data-kind")); fd.append("prompt", prompt); fd.append("mode", aiMode);
     ids.forEach(function (id) { fd.append("ids", id); });
     fetch("/bulk/ai-prompt", { method: "POST", body: fd, credentials: "same-origin" })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
-        if (!res.ok) { status.textContent = res.d.error || "The model did not answer."; return; }
+        if (!res.ok) { status.textContent = res.d.error || T("The model did not answer."); return; }
         addTempColumn(res.d.title || prompt, res.d.answers || {});
-        dlg.close(); toast("Added a temporary column. It disappears when you change the search.");
+        dlg.close(); toast(T("Added a temporary column. It disappears when you change the search."));
       })
-      .catch(function () { status.textContent = "Could not reach the server."; })
+      .catch(function () { status.textContent = T("Could not reach the server."); })
       .then(function () { btn.disabled = false; });
   }
 
@@ -813,12 +813,12 @@
     }
     if ((el = t.closest("[data-dlg-ids]"))) {
       var ids = selected(); closeMenus();
-      if (!ids.length) { toast("Select at least one row first."); return; }
+      if (!ids.length) { toast(T("Select at least one row first.")); return; }
       openDialog(el.getAttribute("data-dlg-ids").replace("{ids}", encodeURIComponent(ids.join(",")))); return;
     }
     if ((el = t.closest("[data-dlg-one]"))) {
       var one = selected(); closeMenus();
-      if (one.length !== 1) { toast(el.getAttribute("data-need-msg") || "Select exactly one row."); return; }
+      if (one.length !== 1) { toast(el.getAttribute("data-need-msg") || T("Select exactly one row.")); return; }
       openDialog(el.getAttribute("data-dlg-one").replace("{id}", encodeURIComponent(one[0]))); return;
     }
     if ((el = t.closest("[data-ai-open]"))) {
@@ -854,8 +854,8 @@
       sec.classList.toggle("folded", folded);
       var b = $("[data-ins-fold]", sec);
       if (b) {
-        b.setAttribute("aria-expanded", String(!folded)); b.title = folded ? "Expand" : "Collapse";
-        b.setAttribute("aria-label", (folded ? "Expand" : "Collapse") + " company insights");
+        b.setAttribute("aria-expanded", String(!folded)); b.title = folded ? T("Expand") : T("Collapse");
+        b.setAttribute("aria-label", folded ? T("Expand company insights") : T("Collapse company insights"));
       }
     });
   }
@@ -884,14 +884,14 @@
       var host = el.closest("[data-foldable]"), body = host && $("[data-fold-body]", host);
       if (!body) return;
       body.hidden = !body.hidden; host.classList.toggle("folded", body.hidden);
-      el.setAttribute("aria-expanded", String(!body.hidden)); el.title = body.hidden ? "Expand" : "Collapse";
+      el.setAttribute("aria-expanded", String(!body.hidden)); el.title = body.hidden ? T("Expand") : T("Collapse");
       return;
     }
     if ((el = t.closest("[data-show-more]"))) {
       var dd = el.closest("dd"), open = el.getAttribute("aria-expanded") !== "true";
       $$("[data-extra]", dd).forEach(function (x) { x.hidden = !open; });
       el.setAttribute("aria-expanded", String(open));
-      el.firstChild.nodeValue = open ? "Show fewer " : "Show all ";
+      el.firstChild.nodeValue = (open ? T("Show fewer") : T("Show all")) + " ";
     }
   });
   doc.addEventListener("input", function (e) {

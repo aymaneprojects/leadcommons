@@ -13,7 +13,7 @@
     <input type="text" id="{{ id_prefix }}-{{ nm }}" name="{{ nm }}_name" value="{{ name or '' }}" maxlength="200" autocomplete="off" data-pick-input
            placeholder="{{ placeholder or ('Search companies or type a name' if kind == 'company' else 'Search saved people or type a name') }}">
     <input type="hidden" name="{{ nm }}_id" value="{{ ident or '' }}" data-pick-id>
-    <button type="button" class="btn ghost icon-only sm pl-pick-clear" data-pick-clear aria-label="Clear {{ nm }}"{% if not (name or ident) %} hidden{% endif %}>{{ pi("x", "sm") }}</button>
+    <button type="button" class="btn ghost icon-only sm pl-pick-clear" data-pick-clear aria-label="{{ ("Clear " ~ nm)|tr }}"{% if not (name or ident) %} hidden{% endif %}>{{ pi("x", "sm") }}</button>
   </div>
   <div class="pl-pick-results" data-pick-results hidden></div>
 </div>

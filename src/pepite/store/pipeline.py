@@ -37,6 +37,7 @@ from sqlalchemy.orm import Mapped, mapped_column, sessionmaker
 from pepite.models import utcnow
 from pepite.store.codec import utc
 from pepite.store.tables import Base
+from pepite.web.i18n import tr
 
 # ---------------------------------------------------------------- activity (shared contract)
 
@@ -388,7 +389,7 @@ class Pipeline:
             for i, (name, kind, prob) in enumerate(DEFAULT_STAGES):
                 s.add(
                     DealStageRow(
-                        id=new_id("st"), name=name, position=i, kind=kind, probability=prob
+                        id=new_id("st"), name=tr(name), position=i, kind=kind, probability=prob
                     )
                 )
 

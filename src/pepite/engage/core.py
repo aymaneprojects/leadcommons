@@ -35,19 +35,26 @@ from pepite.store.engage import (
     StepRow,
     repo_for,
 )
+from pepite.web import i18n
+from pepite.web.i18n import L
 
 log = logging.getLogger("pepite.engage")
 
 STEP_TASK_KIND = {"manual_email": "email", "call": "call", "linkedin": "linkedin", "task": "action"}
 STEP_LABELS = {
-    "auto_email": "Automatic email",
-    "manual_email": "Manual email",
-    "call": "Phone call",
-    "linkedin": "LinkedIn task",
-    "task": "Action item",
+    "auto_email": L("Automatic email"),
+    "manual_email": L("Manual email"),
+    "call": L("Phone call"),
+    "linkedin": L("LinkedIn task"),
+    "task": L("Action item"),
 }
-TASK_LABELS = {"call": "Call", "email": "Email", "linkedin": "LinkedIn", "action": "Action"}
-DEMO_SEND_REASON = (
+TASK_LABELS = {
+    "call": L("Call"),
+    "email": L("Email"),
+    "linkedin": "LinkedIn",
+    "action": L("Action"),
+}
+DEMO_SEND_REASON = L(
     "Sending is turned off in the public demo. Install Pépite to send from your own mailbox."
 )
 
@@ -280,15 +287,15 @@ def enroll_summary(name: str, counts: dict[str, int]) -> str:
     msg = f"Added {n} contact{'s' if n != 1 else ''} to {name}."
     parts = []
     labels = (
-        ("duplicate", "already in it"),
-        ("no_email", "no email"),
-        ("invalid_email", "invalid email"),
-        ("suppressed", "on the do-not-contact list"),
-        ("missing", "not found"),
+        ("duplicate", L("already in it")),
+        ("no_email", L("no email")),
+        ("invalid_email", L("invalid email")),
+        ("suppressed", L("on the do-not-contact list")),
+        ("missing", L("not found")),
     )
     for key, label in labels:
         if counts.get(key):
-            parts.append(f"{counts[key]} {label}")
+            parts.append(f"{counts[key]} {i18n.tr(label)}")
     if parts:
         msg += " Skipped: " + ", ".join(parts) + "."
     return msg

@@ -8,7 +8,7 @@
   {% if mailboxes or rows %}
   <div class="eg-head-actions">
     <form method="post" action="/settings/sending/run?next=/emails" class="eg-inline">
-      <button class="btn" type="submit"{% if demo %} disabled title="{{ demo_reason }}"{% elif not mailboxes %} disabled title="Connect a mailbox first"{% else %} title="Send what is due now instead of waiting for the next pass"{% endif %}>{{ eic("refresh-cw", "sm") }}<span>Send due now</span></button>
+      <button class="btn" type="submit"{% if demo %} disabled title="{{ demo_reason|msg }}"{% elif not mailboxes %} disabled title="Connect a mailbox first"{% else %} title="Send what is due now instead of waiting for the next pass"{% endif %}>{{ eic("refresh-cw", "sm") }}<span>Send due now</span></button>
     </form>
     {{ dlg_link("/partials/email-compose?refresh=1", "Compose", "square-pen", "btn primary") }}
   </div>
@@ -31,13 +31,13 @@
   <p>Connect any mailbox with SMTP, and IMAP for replies. Emails leave from your own address, within your daily limit and sending hours, and every one carries an unsubscribe link.</p>
   <div class="eg-promo-actions">
     {% if demo %}
-    <button class="btn primary" type="button" disabled aria-disabled="true" title="{{ demo_reason }}">Connect a mailbox</button>
+    <button class="btn primary" type="button" disabled aria-disabled="true" title="{{ demo_reason|msg }}">Connect a mailbox</button>
     {% else %}
     <a class="btn primary" href="/settings/mailboxes/new">Connect a mailbox</a>
     {% endif %}
     <a class="btn" href="/settings/mailboxes">See how it works</a>
   </div>
-  {% if demo %}<p class="hint">{{ demo_reason }}</p>{% endif %}
+  {% if demo %}<p class="hint">{{ demo_reason|msg }}</p>{% endif %}
 </section>
 {% else %}
 {{ send_bar(demo, demo_reason, mailboxes) }}
@@ -71,7 +71,7 @@
           {% if r.kind == "message" or r.kind == "one-off" %}
           <a href="/partials/email/{{ r.id }}" data-eg-dialog="/partials/email/{{ r.id }}">{{ r.subject or "(no subject)" }}</a>
           {% else %}<a href="/sequences/{{ r.seq.id }}?tab=contacts">{{ r.subject }}</a>{% endif %}
-          {% if r.error %}<span class="eg-sub eg-err">{{ r.error }}</span>{% endif %}
+          {% if r.error %}<span class="eg-sub eg-err">{{ r.error|msg }}</span>{% endif %}
         </td>
         <td>{% if r.seq %}<a href="/sequences/{{ r.seq.id }}">{{ r.seq.name }}</a>{% else %}<span class="eg-dim">One-off</span>{% endif %}</td>
         <td>{{ when(r.at, tab == "scheduled") }}</td>

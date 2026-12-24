@@ -6,9 +6,9 @@
         <strong>{{ ins.jobs.postings|length }} open position{{ "" if ins.jobs.postings|length == 1 else "s" }}</strong>
         <span class="muted">on {{ ins.jobs.ats|capitalize }}</span>
         <div class="chips ins-chips">
-          {% for dept, n in jobs_view.by_department[:4] %}<span class="chip plain">{{ dept }}<span class="n">{{ n }}</span></span>{% endfor %}
+          {% for dept, n in jobs_view.by_department[:4] %}<span class="chip plain">{{ dept|tr }}<span class="n">{{ n }}</span></span>{% endfor %}
         </div>
-      {% elif ins.jobs.error %}<span class="muted">{{ ins.jobs.error }}</span>
+      {% elif ins.jobs.error %}<span class="muted">{{ ins.jobs.error|msg }}</span>
       {% else %}<span class="muted">No relevant jobs</span>{% endif %}
     </dd>
   </div>
@@ -17,7 +17,7 @@
     <dd>
       {% if ins.technologies %}
         <div class="chips ins-chips">
-          {% for t in ins.technologies[:8] %}<span class="chip plain" title="{{ t.category }}">{{ t.name }}</span>{% endfor %}
+          {% for t in ins.technologies[:8] %}<span class="chip plain" title="{{ t.category|tr }}">{{ t.name }}</span>{% endfor %}
           {% if ins.technologies|length > 8 %}<a class="chip plain" href="/partials/insights?company_id={{ c.id }}&tab=technologies" hx-get="/partials/insights?company_id={{ c.id }}&tab=technologies" hx-target="#ins-{{ c.id }}" hx-swap="outerHTML" hx-push-url="false">+{{ ins.technologies|length - 8 }} more</a>{% endif %}
         </div>
       {% else %}<span class="muted">No relevant technologies</span>{% endif %}
@@ -46,7 +46,7 @@
     <dd>
       {% if ins.contact.phones %}
         {% set p = ins.contact.phones[0] %}
-        <a class="mono" href="tel:{{ p.e164 or p.number }}">{{ p.e164 or p.number }}</a>{% if p.label %} <span class="muted">{{ p.label }}</span>{% endif %}
+        <a class="mono" href="tel:{{ p.e164 or p.number }}">{{ p.e164 or p.number }}</a>{% if p.label %} <span class="muted">{{ p.label|tr }}</span>{% endif %}
       {% else %}<span class="muted">No phone number found</span>{% endif %}
     </dd>
   </div>

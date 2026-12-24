@@ -25,7 +25,7 @@
     <td><a class="co-name" href="/workflows/{{ w.id }}">{{ w.name }}</a>{% if w.conditions %}<span class="sub">{{ w.conditions|length }} condition{{ "s" if w.conditions|length != 1 }}</span>{% endif %}</td>
     <td>{{ describe_trigger(w.trigger) }}</td>
     <td><span class="chips">{% for a in w.actions %}<span class="chip plain">{{ describe_action(a, list_names) }}</span>{% endfor %}</span></td>
-    <td>{% if w.last_run %}<a href="/workflows/{{ w.id }}#runs"><span class="chip {{ 'ok' if w.last_run.status == 'success' else ('red' if w.last_run.status == 'failed' else ('amber' if w.last_run.status == 'partial' else 'plain')) }}">{{ w.last_run.status }}</span></a> <span class="muted">{{ ago(w.last_run.started_at) }}</span>{% else %}<span class="muted">Never</span>{% endif %}</td>
+    <td>{% if w.last_run %}<a href="/workflows/{{ w.id }}#runs"><span class="chip {{ 'ok' if w.last_run.status == 'success' else ('red' if w.last_run.status == 'failed' else ('amber' if w.last_run.status == 'partial' else 'plain')) }}">{{ w.last_run.status|tr }}</span></a> <span class="muted">{{ ago(w.last_run.started_at) }}</span>{% else %}<span class="muted">Never</span>{% endif %}</td>
     <td>
       <form method="post" action="/workflows/{{ w.id }}/toggle"><input type="hidden" name="enabled" value="{{ 0 if w.enabled else 1 }}">
         <button class="switch{% if w.enabled %} on{% endif %}" type="submit" role="switch" aria-checked="{{ 'true' if w.enabled else 'false' }}" aria-label="{{ 'Turn off' if w.enabled else 'Turn on' }} {{ w.name }}"><i></i></button></form>
@@ -64,8 +64,8 @@
   {% for r in runs %}
   <tr>
     <td><a class="co-name" href="/workflows/{{ r.workflow_id }}#runs">{{ names.get(r.workflow_id, r.workflow_id) }}</a></td>
-    <td>{{ ev_labels.get(r.trigger, r.trigger|capitalize) }}</td>
-    <td><span class="chip {{ 'ok' if r.status == 'success' else ('red' if r.status == 'failed' else ('amber' if r.status == 'partial' else 'plain')) }}">{{ r.status }}</span> <span class="muted">{{ r.summary }}</span></td>
+    <td>{{ ev_labels.get(r.trigger, r.trigger|capitalize|tr) }}</td>
+    <td><span class="chip {{ 'ok' if r.status == 'success' else ('red' if r.status == 'failed' else ('amber' if r.status == 'partial' else 'plain')) }}">{{ r.status|tr }}</span> <span class="muted">{{ r.summary|msg }}</span></td>
     <td class="muted">{{ ago(r.started_at) }}</td>
   </tr>
   {% endfor %}

@@ -25,7 +25,7 @@
 {%- endmacro %}
 
 {% macro prio_chip(p) -%}
-<span class="eg-prio eg-prio-{{ p }}">{{ eic("flag", "sm") }}{{ p|capitalize }}</span>
+<span class="eg-prio eg-prio-{{ p }}">{{ eic("flag", "sm") }}{{ p|capitalize|tr }}</span>
 {%- endmacro %}
 
 {# A UTC time the browser re-renders in local time (engage.js). #}
@@ -73,7 +73,7 @@
 {% macro var_chips(target, variables) -%}
 <div class="eg-vars" role="group" aria-label="Insert a variable">
   <span class="eg-vars-l">Insert</span>
-  {% for v in variables %}<button type="button" class="eg-var" data-eg-insert="{{ '{{' ~ v ~ '}}' }}" data-eg-target="{{ target }}">{{ v.replace('_', ' ') }}</button>{% endfor %}
+  {% for v in variables %}<button type="button" class="eg-var" data-eg-insert="{{ '{{' ~ v ~ '}}' }}" data-eg-target="{{ target }}">{{ v.replace('_', ' ')|tr }}</button>{% endfor %}
 </div>
 {%- endmacro %}
 
@@ -93,7 +93,7 @@
 {# The orange "no mailbox" / demo bar. #}
 {% macro send_bar(demo, demo_reason, mailboxes) -%}
 {%- if demo -%}
-<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason }}</span></div>
+<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason|msg }}</span></div>
 {%- elif not mailboxes -%}
 <div class="eg-bar" role="note">{{ eic("triangle-alert") }}<span>No mailbox is connected yet. Connect your own email account to send emails from Pépite. <a href="/settings/mailboxes">Connect mailbox</a></span></div>
 {%- else -%}

@@ -2,13 +2,13 @@
 {% set blocked = problem or (not mailboxes and "Connect a mailbox first in Settings, Mailboxes.") or "" %}
 <dialog class="eg-dlg eg-dlg-wide" data-autoopen data-eg-dlg aria-label="Write an email">
   <form method="post" action="/emails/send" hx-post="/emails/send" hx-swap="none" data-quiet class="eg-compose">
-    {{ dlg_head("New email", ("to " ~ p.name) if p else "One email, sent from your own mailbox", "mail") }}
+    {{ dlg_head("New email", ("to " ~ p.name)|msg if p else "One email, sent from your own mailbox", "mail") }}
     {% if p %}<input type="hidden" name="person_id" value="{{ p.id }}">{% endif %}
     {% if task %}<input type="hidden" name="task_id" value="{{ task.id }}">{% endif %}
     {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
     {% if refresh %}<input type="hidden" name="refresh" value="1">{% endif %}
     <div class="eg-dlg-body">
-      {% if demo %}<p class="eg-note">{{ eic("lock", "sm") }} {{ demo_reason }}</p>
+      {% if demo %}<p class="eg-note">{{ eic("lock", "sm") }} {{ demo_reason|msg }}</p>
       {% elif problem %}<p class="eg-warn-line">{{ eic("triangle-alert", "sm") }} {{ problem }}</p>
       {% elif not mailboxes %}<p class="eg-warn-line">{{ eic("triangle-alert", "sm") }} No mailbox is connected. <a href="/settings/mailboxes">Connect your mailbox</a> to send.</p>{% endif %}
       <div class="eg-mailrow"><label for="eg-c-to">To</label>

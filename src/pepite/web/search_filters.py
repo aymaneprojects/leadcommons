@@ -1166,7 +1166,7 @@ def place_chips(p: dict[str, Any], base: str, params: dict[str, Any], exclude: b
                     "name": name,
                     "value": v,
                     "text": place_label(name, v),
-                    "hint": "" if kind in ("country", "place") else kind,
+                    "hint": "" if kind in ("country", "place") else L(kind),
                     "url": remove_url(base, params, name, v),
                 }
             )
@@ -1188,7 +1188,7 @@ def group_state(
 
     def add(title: str, vals: list[dict[str, str]], exclude: bool = False) -> None:
         if vals:
-            chips.append({"title": L(title), "exclude": exclude, "vals": vals})
+            chips.append({"title": title, "exclude": exclude, "vals": vals})
 
     def listed(title: str, key: str, exclude: bool = False, shown: Any = None) -> None:
         add(
@@ -1206,30 +1206,30 @@ def group_state(
 
     key = g["key"]
     if key == "titles":
-        listed("Titles", "title")
-        listed("Not titles", "xtitle", True)
+        listed(L("Titles"), "title")
+        listed(L("Not titles"), "xtitle", True)
         if p.get("tmode") == "advanced" and p.get("texpr"):
-            single("Expression", "texpr")
-        listed("Level", "seniority", shown={s.value: seniority_label(s) for s in Seniority})
-        listed("Department", "dept", shown=DEPT_LABELS)
+            single(L("Expression"), "texpr")
+        listed(L("Level"), "seniority", shown={s.value: seniority_label(s) for s in Seniority})
+        listed(L("Department"), "dept", shown={k: L(v) for k, v in DEPT_LABELS.items()})
     elif key == "persona":
-        listed("Persona", "persona", shown=personas)
+        listed(L("Persona"), "persona", shown=personas)
     elif key == "email":
-        listed("Email status", "status", shown={s.value: status_label(s) for s in EmailStatus})
+        listed(L("Email status"), "status", shown={s.value: status_label(s) for s in EmailStatus})
     elif key == "name":
-        single("Search", "q")
+        single(L("Search"), "q")
     elif key == "company":
-        single("Domain", "domain")
+        single(L("Domain"), "domain")
         if kind == "companies":
-            single("Search", "q")
+            single(L("Search"), "q")
     elif key == "location":
-        for exclude, title in ((False, "Places"), (True, "Not in")):
+        for exclude, title in ((False, L("Places")), (True, L("Not in"))):
             vals = [
                 {"text": c["text"], "url": c["url"]} for c in place_chips(p, base, params, exclude)
             ]
             add(title, vals, exclude)
     elif key == "size":
-        listed("Employees", "size")
+        listed(L("Employees"), "size")
         if p["size_min"] or p["size_max"]:
             text = i18n.t(
                 "{lo} to {hi}",
@@ -1237,23 +1237,23 @@ def group_state(
                 hi=p["size_max"] or i18n.tr("any"),
             )
             url = remove_url(base, params, ("size_min", "size_max"))
-            add("Range", [{"text": text, "url": url}])
+            add(L("Range"), [{"text": text, "url": url}])
     elif key == "lookalikes":
-        single("Similar to", "lookalike")
+        single(L("Similar to"), "lookalike")
     elif key == "plook":
-        single("Like", "plook")
+        single(L("Like"), "plook")
     elif key == "tech":
-        listed("Uses", "tech")
+        listed(L("Uses"), "tech")
     elif key == "jobs":
-        listed("Hiring for", "job")
+        listed(L("Hiring for"), "job")
     elif key == "industry":
-        listed("Industries", "industry", shown=labels)
-        listed("Not industries", "xindustry", True, shown=labels)
-        joiner = "All of" if p.get("kwall") else "Keywords"
+        listed(L("Industries"), "industry", shown=labels)
+        listed(L("Not industries"), "xindustry", True, shown=labels)
+        joiner = L("All of") if p.get("kwall") else L("Keywords")
         listed(joiner, "keyword")
-        listed("Not keywords", "xkeyword", True)
+        listed(L("Not keywords"), "xkeyword", True)
     elif key == "seq":
-        listed("Sequence", "seq", shown={"none": "In no sequence", **personas})
+        listed(L("Sequence"), "seq", shown={"none": L("In no sequence"), **personas})
     elif key in ENGAGE_CHOICES:
         single(g["label"], key, dict(ENGAGE_CHOICES[key]).get(p.get(key, "")))
     count = sum(len(c["vals"]) for c in chips)
@@ -1270,9 +1270,9 @@ def persona_summary(filters: dict[str, Any]) -> str:
     if filters.get("xtitle"):
         parts.append(i18n.tr("not") + " " + ", ".join(filters["xtitle"]))
     if filters.get("seniority"):
-        parts.append(", ".join(seniority_label(s) for s in filters["seniority"]))
+        parts.append(", ".join(i18n.tr(seniority_label(s)) for s in filters["seniority"]))
     if filters.get("dept"):
-        parts.append(", ".join(DEPT_LABELS.get(d, d) for d in filters["dept"]))
+        parts.append(", ".join(i18n.tr(DEPT_LABELS.get(d, d)) for d in filters["dept"]))
     return " · ".join(parts) or L("No title filters")
 
 
@@ -1468,7 +1468,7 @@ def _starts(text: str, term: str) -> bool:
 
 
 def _hint(n: int | None, what: str) -> str:
-    return f"{n:,} {what}" if n else ""
+    return f"{i18n.number(n)} {i18n.tr(what)}" if n else ""
 
 
 def suggest(
@@ -1505,7 +1505,12 @@ def suggest(
                 break
             if title.lower() not in seen and (not term or _starts(title, term)):
                 items.append(
-                    {"name": field_name, "value": title, "label": title, "hint": "Common title"}
+                    {
+                        "name": field_name,
+                        "value": title,
+                        "label": title,
+                        "hint": i18n.tr("Common title"),
+                    }
                 )
     elif base == "place":
         totals = facet_totals(search, "country", 400)
@@ -1513,14 +1518,14 @@ def suggest(
             if not term:
                 if not totals.get(code):
                     continue
-            elif not (_starts(name, term) or code.lower() == term):
+            elif not (_starts(name, term) or _starts(i18n.tr(name), term) or code.lower() == term):
                 continue
             items.append(
                 {
                     "name": prefix + "country",
                     "value": code,
-                    "label": name,
-                    "hint": _hint(totals.get(code), "companies") or "Country",
+                    "label": i18n.tr(name),
+                    "hint": _hint(totals.get(code), "companies") or i18n.tr("Country"),
                 }
             )
             if len(items) >= (4 if term else limit):
@@ -1542,9 +1547,11 @@ def suggest(
             for place_kind, value, cc, n in found:
                 if place_kind == "country":
                     continue
-                where = COUNTRIES.get(cc, cc)
-                what = "City" if place_kind == "city" else "Region"
-                hint = f"{what}{' in ' + where if where else ''} · {n:,}"
+                where = i18n.tr(COUNTRIES.get(cc, cc))
+                what = i18n.tr("City" if place_kind == "city" else "Region")
+                if where:
+                    what = i18n.t("{what} in {where}", what=what, where=where)
+                hint = f"{what} · {i18n.number(n)}"
                 items.append(
                     {"name": prefix + place_kind, "value": value, "label": value, "hint": hint}
                 )
@@ -1555,8 +1562,9 @@ def suggest(
         codes = list(ISIC_SECTIONS) + [c for c in totals if c not in ISIC_SECTIONS]
         ranked = sorted(codes, key=lambda c: -totals.get(c, 0))
         for code in ranked:
-            label = ISIC_SECTIONS.get(code) or i18n.t("ISIC division {c}", c=code)
-            if term and not (_starts(label, term) or code.lower() == term):
+            name = ISIC_SECTIONS.get(code) or L("")
+            label = i18n.tr(name) or i18n.t("ISIC division {c}", c=code)
+            if term and not (_starts(label, term) or _starts(name, term) or code.lower() == term):
                 continue
             if not term and not totals.get(code):
                 continue

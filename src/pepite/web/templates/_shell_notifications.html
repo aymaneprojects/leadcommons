@@ -8,8 +8,8 @@
 <div class="notif-row" data-notif-id="{{ n.id }}">
   <span class="notif-ic {{ 'ok' if n.status == 'done' else 'red' }}">{{ tic(n.icon) }}</span>
   <div class="notif-body">
-    <div class="notif-title">{{ n.label }}</div>
-    {% if not n.system %}<div class="notif-meta">{% else %}<div class="notif-meta" hidden>{% endif %}{% if n.id.startswith("job-") %}{% if n.status == "done" %}Finished{% else %}Failed{% endif %} {% endif %}{{ ago(n.ts) }}{% if n.detail %} · {{ n.detail }}{% endif %}</div>
+    <div class="notif-title">{{ n.label|msg }}</div>
+    {% if not n.system %}<div class="notif-meta">{% else %}<div class="notif-meta" hidden>{% endif %}{% if n.id.startswith("job-") %}{% if n.status == "done" %}Finished{% else %}Failed{% endif %} {% endif %}{{ ago(n.ts) }}{% if n.detail %} · {{ n.detail|msg }}{% endif %}</div>
     {% if n.href %}<a class="btn sm" href="{{ n.href }}">{{ n.href_label }}</a>{% endif %}
   </div>
   <span class="notif-side"><button class="btn ghost icon-only sm" type="button" data-notif-dismiss aria-label="Dismiss this notification">{{ icon("x", "sm") }}</button><span class="notif-dot" aria-hidden="true" title="Unread"></span></span>
@@ -25,8 +25,8 @@
 <div class="notif-row act" data-act-id="{{ a.id }}">
   <span class="notif-ic">{{ tic("activity") }}</span>
   <div class="notif-body">
-    <div class="notif-title">{{ a.summary }}</div>
-    <div class="notif-meta">{{ a.kind|replace("_", " ")|capitalize }} · {{ ago(a.ts) }}</div>
+    <div class="notif-title">{{ a.summary if a.kind == "note" else a.summary|msg }}</div>
+    <div class="notif-meta">{{ a.kind|replace("_", " ")|capitalize|tr }} · {{ ago(a.ts) }}</div>
     {% if a.href %}<a class="btn sm" href="{{ a.href }}">Open</a>{% endif %}
   </div>
 </div>

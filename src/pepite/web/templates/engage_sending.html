@@ -5,10 +5,10 @@
 <div class="eg-set">
 {% call outbound_head("sending", demo, mailboxes) %}
   <form method="post" action="/settings/sending/run" class="eg-inline">
-    <button class="btn" type="submit"{% if demo %} disabled title="{{ demo_reason }}"{% elif not mailboxes %} disabled title="Connect a mailbox first"{% else %} title="Run the sender once now instead of waiting up to a minute"{% endif %}>{{ eic("refresh-cw", "sm") }}<span>Send due emails now</span></button>
+    <button class="btn" type="submit"{% if demo %} disabled title="{{ demo_reason|msg }}"{% elif not mailboxes %} disabled title="Connect a mailbox first"{% else %} title="Run the sender once now instead of waiting up to a minute"{% endif %}>{{ eic("refresh-cw", "sm") }}<span>Send due emails now</span></button>
   </form>
 {% endcall %}
-{% if demo %}<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason }}</span></div>{% endif %}
+{% if demo %}<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason|msg }}</span></div>{% endif %}
 
 <form class="eg-form" method="post" action="/settings/sending">
   <section class="eg-card">

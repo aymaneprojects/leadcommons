@@ -159,10 +159,10 @@
     <summary class="cx-card-head"><h3 id="cd-{{ c.id }}">Company details</h3><span class="cx-caret">{{ ri("chevron-up", "sm") }}</span></summary>
     <dl class="cx-kv">
       {% if c.legal_name and c.legal_name != c.name %}<div><dt>Legal name</dt><dd>{{ c.legal_name }}</dd></div>{% endif %}
-      <div><dt>Industries</dt><dd>{% if c.industry_label or c.industry %}<span class="chips"><span class="chip plain">{{ c.industry_label or c.industry }}</span></span>{% else %}<span class="muted">Unknown</span>{% endif %}</dd></div>
+      <div><dt>Industries</dt><dd>{% if c.industry_label or c.industry %}<span class="chips"><span class="chip plain">{{ (c.industry_label or c.industry)|tr }}</span></span>{% else %}<span class="muted">Unknown</span>{% endif %}</dd></div>
       <div><dt>Keywords</dt><dd>
         {% if techs %}
-          <span class="chips cx-more" data-more>{% for t in techs %}<span class="chip plain"{% if loop.index > 6 %} data-extra hidden{% endif %} title="{{ t.category }}">{{ t.name }}</span>{% endfor %}</span>
+          <span class="chips cx-more" data-more>{% for t in techs %}<span class="chip plain"{% if loop.index > 6 %} data-extra hidden{% endif %} title="{{ t.category|tr }}">{{ t.name }}</span>{% endfor %}</span>
           {% if techs|length > 6 %}<button type="button" class="linkbtn" data-show-more aria-expanded="false">Show all <span class="n">{{ techs|length }}</span> {{ ri("chevron-down", "sm") }}</button>{% endif %}
         {% else %}<span class="muted">None yet. Refresh the insights to read the technologies on its website.</span>{% endif %}
       </dd></div>
@@ -204,7 +204,7 @@
     <div class="lead-tools">
       <label class="searchbox sm">{{ ri("search", "sm") }}<input type="search" data-lead-search placeholder="Search these people" aria-label="Search these people" form="ui-only" autocomplete="off"></label>
       <form method="post" action="/companies/{{ c.id }}/find-people" {% if drawer %}hx-post="/companies/{{ c.id }}/find-people" {{ hxa }}{% endif %}>
-        {% if why %}<span class="tipwrap inline" data-tip="{{ why }}" tabindex="0"><button class="btn sm" type="submit" disabled aria-describedby="fp-why-{{ c.id }}">{{ ri("user-search", "sm") }}<span>Find more people</span></button></span><span class="sr-only" id="fp-why-{{ c.id }}">{{ why }}</span>
+        {% if why %}<span class="tipwrap inline" data-tip="{{ why|msg }}" tabindex="0"><button class="btn sm" type="submit" disabled aria-describedby="fp-why-{{ c.id }}">{{ ri("user-search", "sm") }}<span>Find more people</span></button></span><span class="sr-only" id="fp-why-{{ c.id }}">{{ why|msg }}</span>
         {% else %}<button class="btn sm" type="submit" title="Reads the company website for its team">{{ ri("user-search", "sm") }}<span>Find more people</span></button>{% endif %}
       </form>
     </div>
@@ -363,7 +363,7 @@
 <div class="kv2">
   {% if c.legal_name and c.legal_name != c.name %}<div class="k">Legal name</div><div class="v"><span>{{ c.legal_name }}</span>{{ cprov(c, "gleif") }}</div>{% endif %}
   <div class="k">Domain</div><div class="v"><span class="mono">{{ c.domain or "Unknown" }}</span>{{ cprov(c) }}</div>
-  <div class="k">Industry</div><div class="v"><span>{% if c.industry_label or c.industry %}<span class="chip plain">{{ c.industry_label or c.industry }}</span>{% else %}Unknown{% endif %}{% if c.industry %} <span class="mono dim">ISIC {{ c.industry }}</span>{% endif %}</span>{{ cprov(c) }}</div>
+  <div class="k">Industry</div><div class="v"><span>{% if c.industry_label or c.industry %}<span class="chip plain">{{ (c.industry_label or c.industry)|tr }}</span>{% else %}Unknown{% endif %}{% if c.industry %} <span class="mono dim">ISIC {{ c.industry }}</span>{% endif %}</span>{{ cprov(c) }}</div>
   <div class="k">Location</div><div class="v"><span>{% if c.city %}{{ c.city }}, {% endif %}{% if c.region %}{{ c.region }}, {% endif %}{{ country_name(c.country) or "Unknown" }}</span>{{ cprov(c) }}</div>
   <div class="k">Employees</div><div class="v"><span class="mono">{{ c.size_range or "Unknown" }}</span>{{ cprov(c) }}</div>
   <div class="k">Founded</div><div class="v"><span class="mono">{{ c.founded_year or "Unknown" }}</span>{{ cprov(c, "wikidata") }}</div>

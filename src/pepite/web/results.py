@@ -17,6 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 from pepite.models import EmailStatus, Seniority, utcnow
 from pepite.store.tables import SavedSearchRow
+from pepite.web import i18n
 from pepite.web.i18n import L
 
 # ---------------------------------------------------------------- saved views
@@ -25,15 +26,15 @@ from pepite.web.i18n import L
 # an editable copy.
 SYSTEM_VIEWS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "people": (
-        ("default", "Default view", "all=1"),
-        ("saved", "People in your lists", "tab=saved"),
-        ("new", "People not in a list yet", "tab=new"),
-        ("valid", "People with a valid email", "status=valid"),
+        ("default", L("Default view"), "all=1"),
+        ("saved", L("People in your lists"), "tab=saved"),
+        ("new", L("People not in a list yet"), "tab=new"),
+        ("valid", L("People with a valid email"), "status=valid"),
     ),
     "companies": (
-        ("default", "Default view", "all=1"),
-        ("saved", "Companies you saved", "tab=saved"),
-        ("new", "Companies not saved yet", "tab=new"),
+        ("default", L("Default view"), "all=1"),
+        ("saved", L("Companies you saved"), "tab=saved"),
+        ("new", L("Companies not saved yet"), "tab=new"),
     ),
 }
 SYSTEM_LOCKED = L("Built-in view. Duplicate it to get a copy you can rename, star or delete.")
@@ -214,21 +215,23 @@ FIELD_ICONS = {
 
 STATUS_KEYS = ("valid", "catch_all", "unknown", "invalid", "none")
 STATUS_LABELS = {
-    "valid": "Valid",
-    "catch_all": "Catch-all",
-    "unknown": "Not confirmed",
-    "invalid": "Invalid",
-    "none": "No email yet",
+    "valid": L("Valid"),
+    "catch_all": L("Catch-all"),
+    "unknown": L("Not confirmed"),
+    "invalid": L("Invalid"),
+    "none": L("No email yet"),
 }
 STATUS_HELP = {
-    "valid": "The mail server accepted this exact address.",
-    "catch_all": "The server accepts any address at this domain, so this one cannot be confirmed.",
-    "unknown": "The server did not give a clear answer.",
-    "invalid": "The mail server rejected this address.",
-    "none": "No address found yet. Turn on look-ups to search for one.",
+    "valid": L("The mail server accepted this exact address."),
+    "catch_all": L(
+        "The server accepts any address at this domain, so this one cannot be confirmed."
+    ),
+    "unknown": L("The server did not give a clear answer."),
+    "invalid": L("The mail server rejected this address."),
+    "none": L("No address found yet. Turn on look-ups to search for one."),
 }
 DEFAULT_KEEP = ("valid", "catch_all", "unknown", "none")
-DEFAULT_LIST_NAME = {"people": "Saved people", "companies": "Saved companies"}
+DEFAULT_LIST_NAME = {"people": L("Saved people"), "companies": L("Saved companies")}
 # Rough seconds per job, used only for the time estimate in the save window.
 SECONDS = {"find_email": 12, "find_people": 40, "company_insights": 25}
 
@@ -245,12 +248,12 @@ def person_status(store: Any, person_id: str) -> tuple[str, bool]:
 def estimate_text(jobs: dict[str, int], workers: int) -> str:
     total = sum(SECONDS.get(k, 20) * n for k, n in jobs.items())
     if not total:
-        return "Instant"
+        return L("Instant")
     seconds = total / max(1, workers)
     if seconds < 60:
-        return "Under a minute"
+        return L("Under a minute")
     minutes = math.ceil(seconds / 60)
-    return f"About {minutes} minute{'s' if minutes != 1 else ''}"
+    return i18n.t("About {n} minute" if minutes == 1 else "About {n} minutes", n=minutes)
 
 
 def save_plan(
@@ -361,10 +364,10 @@ def company_locations(company: Any, ins: Any) -> list[dict[str, Any]]:
     if company.city or company.region or company.country:
         out.append(
             {
-                "kind": "Head office",
+                "kind": L("Head office"),
                 "text": ", ".join(p for p in hq_parts if p),
                 "country": company.country,
-                "source": ", ".join(sorted({s.source for s in company.sources})) or "open data",
+                "source": ", ".join(sorted({s.source for s in company.sources})) or L("open data"),
             }
         )
     address = getattr(getattr(ins, "contact", None), "address", None) if ins else None
@@ -381,10 +384,10 @@ def company_locations(company: Any, ins: Any) -> list[dict[str, Any]]:
         if text:
             out.append(
                 {
-                    "kind": "Address on its website",
+                    "kind": L("Address on its website"),
                     "text": text,
                     "country": address.get("country"),
-                    "source": "company website",
+                    "source": L("company website"),
                 }
             )
     postings = getattr(getattr(ins, "jobs", None), "postings", None) if ins else None
@@ -396,10 +399,10 @@ def company_locations(company: Any, ins: Any) -> list[dict[str, Any]]:
     for loc, n in sorted(places.items(), key=lambda kv: (-kv[1], kv[0]))[:8]:
         out.append(
             {
-                "kind": "Hiring here",
+                "kind": L("Hiring here"),
                 "text": loc,
                 "country": None,
-                "source": f"{n} open job{'s' if n != 1 else ''}",
+                "source": i18n.t("{n} open job" if n == 1 else "{n} open jobs", n=n),
             }
         )
     return out

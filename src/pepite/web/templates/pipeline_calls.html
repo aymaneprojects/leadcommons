@@ -82,7 +82,7 @@
         <tbody>
         {% for c in history %}
         <tr>
-          <td class="nowrap">{{ ago(c.created_at) }}<span class="sub">{{ c.created_at.strftime("%Y-%m-%d %H:%M") }} UTC</span></td>
+          <td class="nowrap">{{ ago(c.created_at) }}<span class="sub">{{ c.created_at|date("%Y-%m-%d %H:%M") }} UTC</span></td>
           <td>{% if c.person_name %}<div>{% if c.person_id %}<a href="/people/{{ c.person_id }}">{{ c.person_name }}</a>{% else %}{{ c.person_name }}{% endif %}</div>{% endif %}{% if c.company_name %}<div class="muted">{% if c.company_id %}<a href="/companies/{{ c.company_id }}">{{ c.company_name }}</a>{% else %}{{ c.company_name }}{% endif %}</div>{% endif %}{% if not c.person_name and not c.company_name %}<span class="muted">—</span>{% endif %}</td>
           <td class="mono">{% if c.phone %}<a href="{{ pl_tel(c.phone) }}">{{ c.phone }}</a>{% else %}—{% endif %}</td>
           <td><span class="chip {{ pl_outcome_tone[c.outcome] }}">{{ pl_outcomes[c.outcome] }}</span></td>

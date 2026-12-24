@@ -45,7 +45,7 @@
     var hid = doc.createElement("input"); hid.type = "hidden"; hid.name = name; hid.value = value;
     var tt = doc.createElement("span"); tt.className = "tt"; tt.textContent = text || value;
     var x = doc.createElement("a"); x.className = "tx"; x.href = "#"; x.setAttribute("data-chip-remove", "");
-    x.setAttribute("aria-label", "Remove " + (text || value)); x.textContent = "×";
+    x.setAttribute("aria-label", T("Remove {0}", text || value)); x.textContent = "×";
     tag.appendChild(hid); tag.appendChild(tt); tag.appendChild(x);
     input.parentNode.insertBefore(tag, input);
     syncCombo(combo);
@@ -83,7 +83,7 @@
     if (!items.length) {
       if (!combo.hasAttribute("data-suggest")) { closeList(); return; }
       var none = doc.createElement("div"); none.className = "sf-list-note";
-      none.textContent = "Type to search.";
+      none.textContent = T("Type to search.");
       list.appendChild(none);
     }
     items.forEach(function (it, i) {
@@ -91,7 +91,7 @@
       o.className = "sf-opt" + (it.free ? " free" : ""); o.setAttribute("role", "option");
       o.id = input.id + "-o" + i; o.setAttribute("data-i", String(i));
       var l = doc.createElement("span"); l.className = "sf-ol";
-      if (it.free) { l.appendChild(doc.createTextNode("Add ")); var b = doc.createElement("b"); b.textContent = "“" + it.label + "”"; l.appendChild(b); }
+      if (it.free) { l.appendChild(doc.createTextNode(T("Add") + " ")); var b = doc.createElement("b"); b.textContent = "“" + it.label + "”"; l.appendChild(b); }
       else l.textContent = it.label;
       o.appendChild(l);
       if (it.hint) { var h = doc.createElement("span"); h.className = "sf-oh"; h.textContent = it.hint; o.appendChild(h); }

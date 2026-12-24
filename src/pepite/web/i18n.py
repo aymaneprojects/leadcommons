@@ -9,12 +9,15 @@ come out byte for byte as before. For another language:
   and people data is never translated.
 - Labels that live in Python are marked `L("...")` (translated when a template prints them),
   translated with `t("Saved {name}.", name=x)`, or passed through the `|tr` filter.
+- Text built in the browser goes through `T("Moved to {0}.", name)` (static/js/app.js), with the
+  entries `js_catalog` puts in the page.
 - Notices (`?notice=`), toasts (HX-Trigger) and stored English messages (`|msg` filter) are
   translated as they leave, by matching the message against the text it was built from
   ("Saved {0}." -> "{0} est enregistrée.").
 
 Catalogs: `locale/<lang>/*.json`, `{"English": "Français"}`, read in file-name order (a later
 file wins, so corrections go in a higher-numbered file). A missing entry stays in English.
+A word with two meanings gets an entry for one template: `"_engage_task_new.html|Title"`.
 The language is the `lang` cookie (Settings > Account), else the browser's Accept-Language.
 `tools/i18n_extract.py` lists the strings to translate and what is missing.
 """
@@ -25,6 +28,7 @@ import json
 import re
 from collections.abc import Callable, Iterable, Iterator
 from contextvars import ContextVar
+from datetime import datetime
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -74,6 +78,20 @@ def catalog(lang: str) -> dict[str, str]:
             if isinstance(tr_, str) and tr_.strip():
                 out[_key(en)] = tr_
     return out
+
+
+JS_T = re.compile(r"""\bT\(\s*(["'])((?:\\.|(?!\1).)+)\1""")  # T("...") in static/js
+JS_VALUES = ("people", "companies", "call", "email", "linkedin", "action")  # T(value)
+
+
+@cache
+def js_catalog(lang: str) -> dict[str, str]:
+    """The entries the scripts need: every `T("...")` of static/js that has a translation."""
+    keys = set(JS_VALUES)
+    for path in (Path(__file__).parent / "static" / "js").glob("*.js"):
+        keys.update(m.group(2) for m in JS_T.finditer(path.read_text(encoding="utf-8")))
+    known = catalog(lang)
+    return {key: known[key] for key in sorted(keys) if key in known}
 
 
 _SLOT = re.compile(r"\{(\d+)\}")
@@ -128,6 +146,38 @@ def t(text: str, **values: Any) -> str:
     return tr(text).format(**values) if values else tr(text)
 
 
+_FR_DATES = {
+    "%Y-%m-%d": "%d/%m/%Y", "%b %d, %Y": "%-d %b %Y", "%b %d,": "%-d %b,", "%b %d": "%-d %b",
+}  # fmt: skip
+_FR_MONTHS = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.".split()
+_FR_DAYS = "lun. mar. mer. jeu. ven. sam. dim.".split()
+
+
+def date(dt: Any, fmt: str = "%Y-%m-%d") -> str:
+    """`strftime` in the reader's language ("Dec 24, 08:00" -> "24 déc., 08:00").
+
+    An ISO date held as text ("2026-12-24...") is left as it is in English.
+    """
+    if not dt:
+        return ""
+    if isinstance(dt, str):
+        if current() == "en" or not re.match(r"\d{4}-\d\d-\d\d", dt):
+            return dt
+        dt = datetime.fromisoformat(dt)
+    if current() == "fr":
+        for en, fr in _FR_DATES.items():
+            fmt = fmt.replace(en, fr)
+        fmt = fmt.replace("%-d", str(dt.day))  # %-d does not exist on Windows
+        fmt = fmt.replace("%b", _FR_MONTHS[dt.month - 1]).replace("%a", _FR_DAYS[dt.weekday()])
+    return dt.strftime(fmt)
+
+
+def number(value: float, decimals: int = 0) -> str:
+    """1,234.5 in English, 1 234,5 (no-break space) in French."""
+    text = f"{value:,.{decimals}f}"
+    return text.replace(",", "\u202f").replace(".", ",") if current() == "fr" else text
+
+
 class L(str):
     """A UI label defined in Python: templates print it in the reader's language."""
 
@@ -146,7 +196,9 @@ def _pattern(text: str, lang: str) -> str | None:
                 slot: re.Match[str], m: re.Match[str] = m, endings: frozenset[str] = endings
             ) -> str:
                 value = m.group(f"s{slot.group(1)}")
-                return _PLURAL[value] if slot.group(1) in endings else value
+                if slot.group(1) in endings:
+                    return _PLURAL[value]
+                return message(value, lang) if value.endswith(".") else value  # a sentence
 
             return _SLOT.sub(fill, tr_)
     return None
@@ -163,6 +215,10 @@ def message(text: Any, lang: str | None = None) -> Any:
         return text
     known = catalog(lang)
     whole = text.strip()
+    if "\n" in whole:  # an assistant answer: line by line, keeping its bullets
+        return "\n".join(message(line, lang) for line in text.split("\n"))
+    if whole.startswith("- "):
+        return "- " + message(whole[2:], lang)
     if _key(whole) in known:
         return known[_key(whole)]
     parts = [known.get(_key(p)) or _pattern(p, lang) for p in _SENTENCE.split(whole)]
@@ -173,9 +229,25 @@ def message(text: Any, lang: str | None = None) -> Any:
     )
 
 
+def note(text: str) -> str:
+    """What a described search was understood as ("Country: Germany (AI)"). Words the user typed
+    (keywords, titles, activities) stay as they are."""
+    label, sep, value = text.partition(": ")
+    if current() == "en" or not sep:
+        return text
+    label = label.removeprefix("(AI) ")
+    if label in ("Country", "Industry", "Size", "Seniority"):
+        value, paren, rest = value.partition(" (")
+        value = message(value) + paren + rest.replace("from ", tr("from") + " ", 1)
+    return f"{tr(label)}\u00a0: {value}"
+
+
 # --------------------------------------------------------------------------- template source
 
-_ATTR = re.compile(r'(\b(?:placeholder|title|aria-label|data-tip|alt)=")([^"<>]*)(")')
+_ATTR = re.compile(  # up to its closing quote, or to a `{{ value }}` in the middle of it
+    r"(\b(?:placeholder|title|aria-label|data-tip|alt|data-eg-confirm|data-need-msg|data-lazy-fail)"
+    r'=")([^"<>]*)("|$)'
+)
 _CONFIRM = re.compile(r"(confirm\(')((?:[^'\\]|\\.)*)('\))")
 _TAG_NAME = re.compile(r"</?([a-zA-Z][\w-]*)")
 _RAW = {"script", "style"}  # content is code: never touched
@@ -205,6 +277,7 @@ class Scanner:
         self.tag = ""  # name of the tag being read
         self.raw = ""  # "script", "style" or "comment" while inside one
         self.keep = ""  # "code", "pre"... while inside one
+        self.attr = False  # inside a translated attribute that a `{{ value }}` cut
 
     def feed(self, value: str) -> str:
         out: list[str] = []
@@ -221,7 +294,7 @@ class Scanner:
             elif self.in_tag:
                 end = self._tag_end(value, i)
                 chunk = value[i:] if end == -1 else value[i:end]
-                out.append(self._attributes(chunk))
+                out.append(self.attributes(chunk))
                 if end == -1:
                     break
                 i, self.in_tag = end, False
@@ -285,13 +358,19 @@ class Scanner:
         lead = text[: len(text) - len(text.lstrip())]
         return lead + found.replace("<", "&lt;").replace(">", "&gt;") + text[len(text.rstrip()) :]
 
-    def _attributes(self, chunk: str) -> str:
+    def attributes(self, chunk: str) -> str:
         if self.lang and chunk.startswith("<html"):
             chunk = chunk.replace('lang="en"', f'lang="{self.lang}"')
 
         def attr(m: re.Match[str]) -> str:
-            found = self.lookup(_key(m.group(2))) if worth(m.group(2)) else None
-            return m.group(0) if found is None else m.group(1) + found.replace('"', "&quot;") + '"'
+            self.attr = not m.group(3)
+            return m.group(1) + self._text(m.group(2)).replace('"', "&quot;") + m.group(3)
+
+        head, rest = "", chunk
+        if self.attr:  # the end of an attribute, after its value
+            text, end, rest = chunk.partition('"')
+            self.attr = not end
+            head = self._text(text).replace('"', "&quot;") + end
 
         def confirm(m: re.Match[str]) -> str:
             found = self.lookup(_key(m.group(2)))
@@ -299,7 +378,7 @@ class Scanner:
             safe = (found or "").replace("'", "’").replace('"', "&quot;")
             return m.group(0) if found is None else m.group(1) + safe + m.group(3)
 
-        return _CONFIRM.sub(confirm, _ATTR.sub(attr, chunk))
+        return head + _CONFIRM.sub(confirm, _ATTR.sub(attr, rest))
 
 
 _LOGIC_BEFORE = {"eq", "ne", "lt", "gt", "lteq", "gteq", "lbracket", "dot", "tilde"}
@@ -335,7 +414,8 @@ class Translate(Extension):
     def filter_stream(self, stream: TokenStream) -> Iterable[Token]:
         lang = getattr(self.environment, "pepite_lang", "en")
         recorder = getattr(self.environment, "pepite_recorder", None)
-        lookup: Lookup = recorder or catalog(lang).get
+        known = catalog(lang)
+        lookup: Lookup = recorder or (lambda k: known.get(f"{stream.name}|{k}") or known.get(k))
         scanner = Scanner(lookup, "" if recorder else lang)
         tokens = list(stream)
         for i, tok in enumerate(tokens):
@@ -346,6 +426,8 @@ class Translate(Extension):
             elif tok.type == "string" and ui_string(tokens, i):
                 found = lookup(_key(tok.value))
                 yield tok if found is None else Token(tok.lineno, "string", found)
+            elif tok.type == "string" and '="' in tok.value:  # attributes given to a macro
+                yield Token(tok.lineno, "string", scanner.attributes(tok.value))
             else:
                 yield tok
 
@@ -375,8 +457,12 @@ def install_filters(env: Any) -> None:
     """`|tr` a label, `|fin` an L() inside an expression, `|msg` a stored English message."""
     env.filters["tr"] = lambda value: tr(str(value)) if value else value
     env.filters["msg"] = message
+    env.filters["note"] = note
+    env.filters["date"] = date
+    env.filters["number"] = number
     env.filters["fin"] = _finalize  # a label that may be an L(): translated inside an expression
     env.globals["ui_lang"] = current
+    env.globals["js_catalog"] = js_catalog
     env.globals["languages"] = LANGUAGES
 
 

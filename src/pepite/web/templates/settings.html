@@ -23,7 +23,7 @@
   <section class="set-card" aria-labelledby="sc-packs">
     <div class="set-card-head"><h2 id="sc-packs">{{ sicon("database") }} Data packs</h2><span class="set-card-act">{% if pk.rows %}<span class="chip plain">{{ fmt_int(pk.rows) }} companies</span>{% endif %}<a class="btn sm" href="/settings/data-packs">Manage</a></span></div>
     {% if pk.packs %}
-    <p class="muted">{{ pk.files }} pack file{{ "s" if pk.files != 1 }} installed{% if pk.built_at %}, newest built {{ pk.built_at[:10] }}{% endif %}.</p>
+    <p class="muted">{{ pk.files }} pack file{{ "s" if pk.files != 1 }} installed{% if pk.built_at %}, newest built {{ pk.built_at[:10]|date }}{% endif %}.</p>
     <ul class="set-files">{% for p in pk.packs %}<li class="mono">{{ p.file.rsplit("/", 1)[-1] }}</li>{% endfor %}</ul>
     <div class="chips">{% for s in pk.sources %}<span class="chip src">{{ s }}</span>{% endfor %}</div>
     {% else %}<p class="muted">No data pack installed.</p>{% endif %}
@@ -35,7 +35,7 @@
     <div class="set-card-head"><h2 id="sc-mail">{{ sicon("mail-check") }} Email setup and health</h2>
       <span class="set-card-act">{% if settings.smtp_probe %}<span class="chip ok">SMTP probe on</span>{% else %}<span class="chip plain">SMTP probe off</span>{% endif %}<span class="eh-pill eh-{{ verdict.key }}" title="{{ verdict.tip }}">{{ sicon("shield-check", "sm") }} {{ verdict.label }}</span><a class="btn sm" href="/settings/email-health">Open</a></span></div>
     <p class="muted">Check MX, SPF, DKIM and DMARC for your sending domains. {% if settings.smtp_probe %}Addresses are also checked by contacting the mail server.{% else %}Addresses are checked by syntax and DNS only, never by contacting the mail server.{% endif %}</p>
-    <p class="hint">Contacting the mail server is {{ "on" if settings.smtp_probe else "off" }}. Change it by starting Pépite with <code>PEPITE_SMTP_PROBE={{ 0 if settings.smtp_probe else 1 }}</code>.</p>
+    <p class="hint">Contacting the mail server is {% if settings.smtp_probe %}on{% else %}off{% endif %}. Change it by starting Pépite with <code>PEPITE_SMTP_PROBE={{ 0 if settings.smtp_probe else 1 }}</code>.</p>
     <div class="set-links"><a href="/settings/email-health?tab=domains">Domains and mailboxes</a><a href="/settings/email-health#check-domain">Check a domain</a><a href="/settings/email-health?tab=policies">Sending policies</a></div>
   </section>
 
@@ -54,7 +54,7 @@
 
 
   <section class="set-card" aria-labelledby="sc-out">
-    <div class="set-card-head"><h2 id="sc-out">{{ tic("mail") }} Outbound</h2><span class="set-card-act"><span class="chip plain">{{ mailbox_count }} mailbox{{ "es" if mailbox_count != 1 }}</span><a class="btn sm" href="/settings/mailboxes">Manage</a></span></div>
+    <div class="set-card-head"><h2 id="sc-out">{{ tic("mail") }} Outbound</h2><span class="set-card-act"><span class="chip plain">{{ mailbox_count }} {{ ("mailbox" if mailbox_count == 1 else "mailboxes")|tr }}</span><a class="btn sm" href="/settings/mailboxes">Manage</a></span></div>
     <p class="muted">Connect the mailboxes you send from, set safe sending rules and keep unsubscribes honoured.</p>
     <div class="set-links"><a href="/settings/mailboxes">Mailboxes</a><a href="/settings/sending">Sending rules</a><a href="/settings/email-health">Email setup and health</a><a href="/settings/privacy">Unsubscribes</a></div>
   </section>

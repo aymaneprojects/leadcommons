@@ -1,7 +1,7 @@
 {% from "_engage_macros.html" import eic, task_icon, dlg_head %}
 <dialog class="eg-dlg" data-autoopen data-eg-dlg aria-label="New task">
   <form method="post" action="/tasks" hx-post="/tasks" hx-swap="none" data-quiet>
-    {{ dlg_head("New task", ("For " ~ p.name ~ ((" at " ~ c.name) if c else "")) if p else (("For " ~ c.name) if c else "A reminder for you"), "square-check-big") }}
+    {{ dlg_head("New task", ("For " ~ p.name ~ ((" at " ~ c.name) if c else ""))|msg if p else (("For " ~ c.name)|msg if c else "A reminder for you"), "square-check-big") }}
     {% if p %}<input type="hidden" name="person_id" value="{{ p.id }}">{% endif %}
     {% if c %}<input type="hidden" name="company_id" value="{{ c.id }}">{% endif %}
     {% if deal_id %}<input type="hidden" name="deal_id" value="{{ deal_id }}">{% endif %}
@@ -21,7 +21,7 @@
         <div class="field"><label for="eg-t-date">Due date</label><input id="eg-t-date" type="date" name="due_date" value="{{ today }}"></div>
         <div class="field"><label for="eg-t-time">Time</label><input id="eg-t-time" type="time" name="due_time" value="09:00"></div>
         <div class="field"><label for="eg-t-prio">Priority</label>
-          <select id="eg-t-prio" name="priority">{% for pr in priorities %}<option value="{{ pr }}"{% if pr == "medium" %} selected{% endif %}>{{ pr|capitalize }}</option>{% endfor %}</select></div>
+          <select id="eg-t-prio" name="priority">{% for pr in priorities %}<option value="{{ pr }}"{% if pr == "medium" %} selected{% endif %}>{{ pr|capitalize|tr }}</option>{% endfor %}</select></div>
       </div>
       <div class="field"><label for="eg-t-body">Notes <span class="eg-dim">(optional)</span></label>
         <textarea id="eg-t-body" name="body" rows="3" maxlength="4000" placeholder="Context, talking points, links…"></textarea></div>

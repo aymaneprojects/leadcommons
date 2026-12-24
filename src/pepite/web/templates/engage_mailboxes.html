@@ -21,7 +21,7 @@
   {{ provider_menu() }}
 {% endcall %}
 
-{% if demo %}<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason }} Mailboxes you add here are kept without passwords and are never contacted.</span></div>{% endif %}
+{% if demo %}<div class="eg-bar" role="note">{{ eic("lock") }}<span>{{ demo_reason|msg }} Mailboxes you add here are kept without passwords and are never contacted.</span></div>{% endif %}
 
 {% if not mailboxes %}
 <section class="eg-mbx-empty">
@@ -55,14 +55,14 @@
       {{ post_btn("/settings/mailboxes/" ~ m.id ~ "/test", "Test connection", "plug-zap", "btn sm", {}, "Sign in and quit; nothing is sent" if not demo else "Connection tests are turned off in the public demo", disabled=demo) }}
       {% if m.has_imap %}{{ post_btn("/settings/mailboxes/" ~ m.id ~ "/poll", "Check replies", "inbox", "btn sm", {}, "Look for new replies now" if not demo else "Reply checks are turned off in the public demo", disabled=demo) }}{% endif %}
       <a class="btn sm" href="/settings/mailboxes/{{ m.id }}">{{ eic("pencil", "sm") }}<span>Edit</span></a>
-      {{ post_btn("/settings/mailboxes/" ~ m.id ~ "/delete", "", "trash-2", "btn sm ghost icon-only", {}, "Remove " ~ m.from_email, "Remove " ~ m.from_email ~ "? Sequences using it will wait for another mailbox.") }}
+      {{ post_btn("/settings/mailboxes/" ~ m.id ~ "/delete", "", "trash-2", "btn sm ghost icon-only", {}, ("Remove " ~ m.from_email)|msg, ("Remove " ~ m.from_email ~ "? Sequences using it will wait for another mailbox.")|msg) }}
     </div>
-    {% if m.status == "error" and m.last_error %}<p class="eg-warn-line">{{ eic("circle-alert", "sm") }} {{ m.last_error }}</p>{% endif %}
+    {% if m.status == "error" and m.last_error %}<p class="eg-warn-line">{{ eic("circle-alert", "sm") }} {{ m.last_error|msg }}</p>{% endif %}
     <dl class="eg-mbx-grid">
       <div><dt>Sent today</dt><dd><span class="eg-meter"><i style="width: {{ [100, (today.get(m.id, 0) * 100 // (m.daily_limit or 1))]|min }}%"></i></span> <span class="mono">{{ today.get(m.id, 0) }} / {{ m.daily_limit }}</span></dd></div>
       <div><dt>Sending window</dt><dd>{{ "%02d:00"|format(m.window_start) }}–{{ "%02d:00"|format(m.window_end) }}, {{ eg_days_label(m.days) }} <span class="eg-dim">({{ m.timezone }})</span></dd></div>
       <div><dt>Sending (SMTP)</dt><dd class="mono">{{ m.smtp_host }}:{{ m.smtp_port }} · {{ {"ssl": "SSL/TLS", "starttls": "STARTTLS", "none": "no encryption"}[m.smtp_security] }}{% if m.tested_at %} <span class="eg-dim">· tested {{ when(m.tested_at, true) }}</span>{% endif %}</dd></div>
-      <div><dt>Reply detection (IMAP)</dt><dd>{% if m.has_imap %}<span class="mono">{{ m.imap_host }}:{{ m.imap_port }}</span> {% if m.imap_status == "error" %}<span class="chip red">Failing</span> <span class="eg-dim">{{ m.imap_error }}</span>{% elif m.imap_polled_at %}<span class="eg-dim">· checked {{ when(m.imap_polled_at, true) }}</span>{% endif %}{% else %}<span class="eg-dim">Off.</span> <a href="/settings/mailboxes/{{ m.id }}#imap">Add IMAP</a>{% endif %}</dd></div>
+      <div><dt>Reply detection (IMAP)</dt><dd>{% if m.has_imap %}<span class="mono">{{ m.imap_host }}:{{ m.imap_port }}</span> {% if m.imap_status == "error" %}<span class="chip red">Failing</span> <span class="eg-dim">{{ m.imap_error|msg }}</span>{% elif m.imap_polled_at %}<span class="eg-dim">· checked {{ when(m.imap_polled_at, true) }}</span>{% endif %}{% else %}<span class="eg-dim">Off.</span> <a href="/settings/mailboxes/{{ m.id }}#imap">Add IMAP</a>{% endif %}</dd></div>
     </dl>
   </article>
   {% endfor %}

@@ -51,7 +51,7 @@
   {% if p.tmode == "advanced" %}
     <label class="flabel" for="{{ m }}-texpr">Title expression</label>
     <textarea id="{{ m }}-texpr" class="sf-expr" name="texpr" rows="2" maxlength="300" spellcheck="false" placeholder="e.g. head AND (sales OR growth) NOT intern" data-submit-on-enter>{{ p.texpr }}</textarea>
-    {% if s.expr_error %}<span class="fnote warn" role="alert">{{ fic("triangle-alert", "sm") }}<span>{{ s.expr_error }} The expression is ignored until it is fixed.</span></span>{% endif %}
+    {% if s.expr_error %}<span class="fnote warn" role="alert">{{ fic("triangle-alert", "sm") }}<span>{{ s.expr_error|msg }} The expression is ignored until it is fixed.</span></span>{% endif %}
     <span class="fnote">Join words with AND, OR, NOT (in capitals) and brackets. Words side by side must all appear; quote a phrase to keep its words together. Press Enter to apply.</span>
   {% else %}
     {{ combo(m ~ "-title", "title", s.vals.title, "Type a title, then Enter", "Include", s.suggest) }}

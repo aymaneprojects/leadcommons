@@ -11,7 +11,7 @@
         <div class="menu-note">Move to stage</div>
         {% for s in stages %}{% if s.id != d.stage_id %}
         <form method="post" action="/deals/{{ d.id }}/move"><input type="hidden" name="stage_id" value="{{ s.id }}"><input type="hidden" name="next" value="{{ current_url }}">
-          <button class="menu-item" type="submit" role="menuitem">{{ pi("arrow-right", "sm") }}<span>{{ s.name }}</span></button></form>
+          <button class="menu-item" type="submit" role="menuitem">{{ pi("arrow-right", "sm") }}<span>{{ s.name|tr }}</span></button></form>
         {% endif %}{% endfor %}
         <div class="menu-sep"></div>
         <a class="menu-item" href="/deals/{{ d.id }}">{{ pi("external-link", "sm") }}<span>Open deal page</span></a>

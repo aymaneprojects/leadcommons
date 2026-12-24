@@ -25,7 +25,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "pepite"
 PY_SOURCES = ["web", "engage", "workflows", "ai", "pipeline.py", "insights"]
 MARKERS = {"L", "t", "tr"}
-_JS_T = re.compile(r"""\bT\(\s*(["'])((?:\\.|(?!\1).)+)\1""")
 
 
 class Recorder:
@@ -70,12 +69,16 @@ def _fstring_key(node: ast.JoinedStr) -> str | None:
 
 
 def _sentence(text: str) -> bool:
-    """Looks like a message for a person: starts with a capital, has several words."""
+    """Looks like a message for a person: a capital and several words, or a full stop."""
     text = text.strip()
     return (
         2 < len(text) <= 300
-        and text[0].isupper()
-        and " " in text
+        and (
+            text[0].isupper()
+            and " " in text
+            or text[0] in "{“ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            and text[-1] == "."
+        )
         and i18n.worth(text)
         and not re.search(r"<[a-z/]|://|\bSELECT\b|\bFROM\b|\\[dws]|^[A-Z_ ]+$|%\(", text)
     )
@@ -87,7 +90,8 @@ def python_strings() -> dict[str, dict[str, str]]:
     for entry in PY_SOURCES:
         path = SRC / entry
         files += sorted(path.rglob("*.py")) if path.is_dir() else [path]
-    files = [f for f in files if f.name != "techrules.py"]  # product names stay as they are
+    # product names and the words the search understands stay as they are
+    files = [f for f in files if f.name not in {"techrules.py", "lexicon.py", "trades.py"}]
     for path in files:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         skip: set[int] = set()  # docstrings and what goes to the log, not to a person
@@ -103,7 +107,7 @@ def python_strings() -> dict[str, dict[str, str]]:
                     else ""
                 )
                 if owner in {"log", "logger", "logging"} or (
-                    isinstance(fn, ast.Name) and fn.id in {"ValueError", "RuntimeError", "print"}
+                    isinstance(fn, ast.Name) and fn.id in {"RuntimeError", "print"}
                 ):
                     skip.update(id(n) for a in node.args for n in ast.walk(a))
         rel = path.relative_to(ROOT / "src")
@@ -128,10 +132,13 @@ def python_strings() -> dict[str, dict[str, str]]:
                 skip.update(id(n) for n in ast.walk(node))
             elif isinstance(node, ast.Constant) and isinstance(node.value, str):
                 key = node.value
-            if key and _sentence(key):
-                out.setdefault(
-                    " ".join(key.split()), {"where": f"{rel}:{node.lineno}", "context": "message"}
-                )
+            for text in (key or "").split("\n"):  # `i18n.message` works line by line
+                text = text.strip().removeprefix("- ")
+                if _sentence(text):
+                    out.setdefault(
+                        " ".join(text.split()),
+                        {"where": f"{rel}:{node.lineno}", "context": "message"},
+                    )
     return out
 
 
@@ -139,7 +146,7 @@ def js_strings() -> dict[str, dict[str, str]]:
     out = {}
     for path in sorted((STATIC_DIR / "js").glob("*.js")):
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for m in _JS_T.finditer(line):
+            for m in i18n.JS_T.finditer(line):
                 key = m.group(2).replace("\\'", "'").replace('\\"', '"')
                 out.setdefault(
                     " ".join(key.split()),

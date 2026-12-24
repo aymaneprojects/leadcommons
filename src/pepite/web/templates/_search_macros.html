@@ -33,7 +33,7 @@
       <a class="menu-item" href="/partials/meeting-new?{{ q }}" data-dlg>{{ ic("calendar-plus", "sm") }}<span>Schedule meeting</span></a>
       <div class="menu-sep"></div>
       {% if kind == "people" %}
-      {% if demo %}<span class="tipwrap" data-tip="{{ demo_reason }}" tabindex="0"><button type="button" class="menu-item" disabled>{{ ic("mail", "sm") }}<span>{{ "Re-check email" if has_email else "Find email" }}</span></button></span>
+      {% if demo %}<span class="tipwrap" data-tip="{{ demo_reason|msg }}" tabindex="0"><button type="button" class="menu-item" disabled>{{ ic("mail", "sm") }}<span>{{ "Re-check email" if has_email else "Find email" }}</span></button></span>
       {% else %}<button type="submit" class="menu-item" formmethod="post" formaction="/people/{{ rid }}/find-email" hx-post="/people/{{ rid }}/find-email" hx-swap="none" hx-push-url="false">{{ ic("mail", "sm") }}<span>{{ "Re-check email" if has_email else "Find email" }}</span></button>{% endif %}
       {% else %}
       {% if demo or not has_domain %}<span class="tipwrap" data-tip="{{ demo_reason if demo else 'No known domain, so there is no website to read.' }}" tabindex="0"><button type="button" class="menu-item" disabled>{{ ic("refresh-cw", "sm") }}<span>Refresh company insights</span></button></span>

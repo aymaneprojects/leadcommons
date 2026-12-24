@@ -21,6 +21,7 @@ from urllib.parse import urlparse
 from pepite import workflows
 from pepite.models import SIZE_RANGES, Company, EmailCandidate, Person, Seniority, utcnow
 from pepite.store.tools import ToolsRepo, Workflow, repo_for
+from pepite.web.i18n import L
 
 log = logging.getLogger(__name__)
 
@@ -28,38 +29,38 @@ MAX_SUBJECTS = 100  # records handled by one run
 MAX_STEPS_LOGGED = 120
 MAX_SEEN = 5000
 MAX_ROWS = 40  # condition and action rows read from the builder form
-DEMO_REASON = "Turned off in the public demo."
+DEMO_REASON = L("Turned off in the public demo.")
 
 # field -> (label, operators, value kind)
 FIELDS: dict[str, tuple[str, tuple[str, ...], str]] = {
-    "country": ("Country", ("is", "is_not"), "country"),
-    "industry": ("Industry (ISIC section letter)", ("is", "is_not"), "text"),
-    "size": ("Company size", ("is", "is_not"), "size"),
-    "domain": ("Company domain", ("is", "contains"), "text"),
-    "title": ("Job title", ("contains", "not_contains"), "text"),
-    "seniority": ("Seniority", ("is", "is_not"), "seniority"),
-    "email_status": ("Email status", ("is", "is_not"), "status"),
-    "list": ("List membership", ("in_list", "not_in_list"), "list"),
-    "stage": ("Deal stage", ("is", "is_not"), "text"),
+    "country": (L("Country"), ("is", "is_not"), "country"),
+    "industry": (L("Industry (ISIC section letter)"), ("is", "is_not"), "text"),
+    "size": (L("Company size"), ("is", "is_not"), "size"),
+    "domain": (L("Company domain"), ("is", "contains"), "text"),
+    "title": (L("Job title"), ("contains", "not_contains"), "text"),
+    "seniority": (L("Seniority"), ("is", "is_not"), "seniority"),
+    "email_status": (L("Email status"), ("is", "is_not"), "status"),
+    "list": (L("List membership"), ("in_list", "not_in_list"), "list"),
+    "stage": (L("Deal stage"), ("is", "is_not"), "text"),
 }
 OPERATORS = {
-    "is": "is",
-    "is_not": "is not",
-    "contains": "contains",
-    "not_contains": "does not contain",
-    "in_list": "is in list",
-    "not_in_list": "is not in list",
+    "is": L("is"),
+    "is_not": L("is not"),
+    "contains": L("contains"),
+    "not_contains": L("does not contain"),
+    "in_list": L("is in list"),
+    "not_in_list": L("is not in list"),
 }
 # action -> (label, needs: person | company | none, icon)
 ACTIONS: dict[str, tuple[str, str, str]] = {
-    "add_to_list": ("Add to a list", "any", "list-plus"),
-    "enroll": ("Enrol in a sequence", "person", "send"),
-    "create_task": ("Create a task", "any", "square-check-big"),
-    "find_email": ("Find the email address", "person", "mail-check"),
-    "find_people": ("Find people at the company", "company", "user-search"),
-    "refresh_insights": ("Refresh company insights", "company", "lightbulb"),
-    "webhook": ("Send to a webhook URL", "none", "webhook"),
-    "notify": ("Add a notification", "none", "bell"),
+    "add_to_list": (L("Add to a list"), "any", "list-plus"),
+    "enroll": (L("Enrol in a sequence"), "person", "send"),
+    "create_task": (L("Create a task"), "any", "square-check-big"),
+    "find_email": (L("Find the email address"), "person", "mail-check"),
+    "find_people": (L("Find people at the company"), "company", "user-search"),
+    "refresh_insights": (L("Refresh company insights"), "company", "lightbulb"),
+    "webhook": (L("Send to a webhook URL"), "none", "webhook"),
+    "notify": (L("Add a notification"), "none", "bell"),
 }
 TASK_KINDS = ("action", "call", "email", "linkedin")
 

@@ -44,7 +44,7 @@
                   {% if e %}
                     <span class="email">{% if e.address in suppressed %}{{ status_dot("suppressed") }}<span class="optout">Opted out</span>{% else %}{{ status_dot(e.status) }}<span class="addr">{{ e.address }}</span>{% endif %}</span>
                   {% else %}
-                    <button class="btn sm" type="submit" formmethod="post" formaction="/people/{{ x.id }}/find-email" hx-post="/people/{{ x.id }}/find-email" hx-swap="none" hx-push-url="false"{% if s.demo %} disabled data-tip="{{ demo_reason }}"{% endif %}>{{ ic("mail", "sm") }}<span>Find email</span></button>
+                    <button class="btn sm" type="submit" formmethod="post" formaction="/people/{{ x.id }}/find-email" hx-post="/people/{{ x.id }}/find-email" hx-swap="none" hx-push-url="false"{% if s.demo %} disabled data-tip="{{ demo_reason|msg }}"{% endif %}>{{ ic("mail", "sm") }}<span>Find email</span></button>
                   {% endif %}
                 {%- elif col.key == "phone" -%}{% set ph = phones.get(x.company_id) %}{% if ph %}<a class="mono phone" href="{{ ph|tel }}" title="Business line from the company website">{{ ph }}</a>{% endif %}
                 {%- elif col.key == "source" -%}<span class="chips">{% set shown = [] %}{% for u in x.source_urls %}{% set lbl = u|source_label %}{% if lbl not in shown and shown|length < 4 %}{% set _ = shown.append(lbl) %}<span class="chip src" title="{{ u }}">{{ lbl }}</span>{% endif %}{% endfor %}</span>
@@ -52,7 +52,7 @@
                 {%- elif col.key == "department" -%}{{ x.department or "" }}
                 {%- elif col.key == "domain" -%}<span class="mono dim">{{ x.company_domain or "" }}</span>
                 {%- elif col.key == "location" -%}{% if co %}{% if co.city %}{{ co.city }}, {% endif %}{{ country_name(co.country) }}{% endif %}
-                {%- elif col.key == "industry" -%}{% if co %}{{ co.industry_label or isic.get(co.industry) or co.industry or "" }}{% endif %}
+                {%- elif col.key == "industry" -%}{% if co %}{{ (co.industry_label or isic.get(co.industry) or co.industry or "")|tr }}{% endif %}
                 {%- elif col.key == "size" -%}{% if co %}<span class="mono">{{ co.size_range or "" }}</span>{% endif %}
                 {%- elif col.key == "status" -%}{% if e %}{{ "Opted out" if e.address in suppressed else status_label(e.status) }}{% endif %}
                 {%- elif col.key == "last_seen" -%}<span class="mono dim">{{ fmt_date(x.last_seen) }}</span>
