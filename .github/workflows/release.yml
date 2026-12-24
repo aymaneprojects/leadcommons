@@ -1,4 +1,8 @@
 name: Release
+run-name: >-
+  ${{ github.event_name != 'workflow_dispatch' && format('Release {0}', github.ref_name)
+  || inputs.dry_run && format('DRY RUN {0}: nothing published', inputs.version)
+  || format('Publish {0}', inputs.version) }}
 
 on:
   push:

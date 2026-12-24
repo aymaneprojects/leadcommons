@@ -101,6 +101,9 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 330
+    # The only source the packs can do without (US filers; GLEIF still covers the US). Any other
+    # failure turns the run red: a national register or most websites would be missing.
+    continue-on-error: ${{ matrix.source == 'edgar_bulk' }}
     strategy:
       fail-fast: false
       matrix:
@@ -212,7 +215,14 @@ jobs:
         id: core
         env:
           REQUIRED: gleif_golden sirene_stock companies_house
+          SOURCES: ${{ join(fromJSON(needs.plan.outputs.sources), ' ') }}
         run: |
+          for src in $SOURCES; do
+            if ! compgen -G "shards/$src*.parquet" >/dev/null; then
+              echo "::warning::$src failed: this month's packs are built without it"
+              echo "- **$src** failed: this month's packs are built without it" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
           missing=()
           for src in $REQUIRED; do
             if ! compgen -G "shards/$src*.parquet" >/dev/null; then missing+=("$src"); fi
