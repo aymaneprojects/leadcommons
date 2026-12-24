@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, status_dot %}
+{% from "_macros.html" import icon, status_dot, avatar %}
 {% from "_shell_macros.html" import sicon %}
 {% block title %}{{ info.name }} · Pépite{% endblock %}
 {% block content %}
@@ -42,7 +42,7 @@
         <td class="mono">{{ m.company_domain or "" }}</td>
         <td>{% if e %}<span class="email">{% if e.address in suppressed %}{{ status_dot("suppressed") }} suppressed{% else %}{{ status_dot(e.status) }}{{ e.address }}{% endif %}</span>{% endif %}</td>
       {% else %}
-        <td><a class="co-name" href="/companies/{{ m.id }}">{{ m.name }}</a>{% if m.domain %}<span class="sub">{{ m.domain }}</span>{% endif %}</td>
+        <td><span class="namecell">{{ avatar(m.name, "co", logo=co_logo(m.id)) }}<span><a class="co-name" href="/companies/{{ m.id }}">{{ m.name }}</a>{% if m.domain %}<span class="sub">{{ m.domain }}</span>{% endif %}</span></span></td>
         <td>{% if m.city %}{{ m.city }}, {% endif %}{{ country_name(m.country) }}</td>
         <td>{{ m.industry_label or m.industry or "" }}</td>
         <td class="mono">{{ m.size_range or "" }}</td>

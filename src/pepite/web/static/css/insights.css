@@ -88,3 +88,8 @@
 .ins-empty-act form { margin: 0; }
 .ins-tabs a, .ins-tab-off { padding: 9px 8px; font-size: 13px; }
 .ins-tab-off { opacity: 1; color: color-mix(in srgb, var(--muted) 55%, transparent); }
+
+/* company logo over the initials: always on white, small icons keep their real size */
+.av:has(> img) { position: relative; overflow: hidden; outline: 1px solid var(--line); outline-offset: -1px; }
+.av > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: scale-down; background: #fff; }
+.namecell > .av + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

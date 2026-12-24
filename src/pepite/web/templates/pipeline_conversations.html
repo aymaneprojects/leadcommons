@@ -27,7 +27,7 @@
     <nav class="pl-threads" aria-label="Conversations">
       {% for t in threads %}
       <a class="pl-thread{% if selected and selected.key == t.key %} on{% endif %}" href="/conversations?{{ qs({'kind': (kind if kind != 'all' else ''), 'q': q, 'thread': t.key}) }}"{% if selected and selected.key == t.key %} aria-current="true"{% endif %}>
-        {{ avatar(t.name, "pe" if t.kind == "person" else "co") }}
+        {{ avatar(t.name, "pe" if t.kind == "person" else "co", logo=co_logo(t.id)) }}
         <span class="pl-thread-main">
           <span class="pl-thread-top"><b>{{ t.name }}</b><time class="muted">{{ ago(t.last.created_at) }}</time></span>
           <span class="pl-thread-sub muted">{{ pi(pl_kinds.get(t.last.kind, ("circle-dot", ""))[0], "sm") }} {{ t.last.summary }}</span>
@@ -39,7 +39,7 @@
     <section class="pl-thread-view card" aria-label="Timeline">
       {% if selected %}
       <header class="pl-thread-head">
-        {{ avatar(selected.name, "pe" if selected.kind == "person" else "co", "lg") }}
+        {{ avatar(selected.name, "pe" if selected.kind == "person" else "co", "lg", co_logo(selected.id)) }}
         <div><h2>{{ selected.name }}</h2><p class="muted">{{ selected.sub }}</p></div>
         <div class="pl-thread-actions">
           <a class="btn sm" href="{{ '/people/' if selected.kind == 'person' else '/companies/' }}{{ selected.id }}">Open profile</a>

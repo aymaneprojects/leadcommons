@@ -9,7 +9,7 @@
     <button class="btn ghost icon-only sm" type="button" data-close-drawer aria-label="Close">{{ pi("x") }}</button>{% endif %}
   </nav>
   <header class="pl-drawer-head">
-    {{ avatar(deal.company_name or deal.name, "co", "lg") }}
+    {{ avatar(deal.company_name or deal.name, "co", "lg", co_logo(deal.company_id)) }}
     <div class="pl-drawer-id">
       <h2>{{ deal.name }}</h2>
       <p class="muted">{% if deal.company_id %}<a href="/companies/{{ deal.company_id }}">{{ deal.company_name }}</a>{% elif deal.company_name %}{{ deal.company_name }}{% else %}No company{% endif %}{% if deal.person_name %} · {% if deal.person_id %}<a href="/people/{{ deal.person_id }}">{{ deal.person_name }}</a>{% else %}{{ deal.person_name }}{% endif %}{% endif %}</p>

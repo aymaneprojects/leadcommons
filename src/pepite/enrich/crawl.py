@@ -122,6 +122,7 @@ class _Fetched:
     url: str
     status: int
     text: str
+    body: bytes = b""  # only for file()
 
 
 def _clean_url(url: str) -> str:
@@ -138,15 +139,15 @@ def _is_html(content_type: str) -> bool:
     return content_type.split(";")[0].strip().lower() in {"text/html", "application/xhtml+xml"}
 
 
-def _read_limited(resp: httpx.Response) -> bytes:
+def _read_limited(resp: httpx.Response, limit: int) -> bytes:
     chunks: list[bytes] = []
     size = 0
     for chunk in resp.iter_bytes():
         chunks.append(chunk)
         size += len(chunk)
-        if size >= MAX_BYTES:
+        if size >= limit:
             break
-    return b"".join(chunks)[:MAX_BYTES]
+    return b"".join(chunks)[:limit]
 
 
 def _decode(body: bytes, charset: str | None) -> str:
@@ -228,7 +229,9 @@ class _Fetcher:
             rp.parse(got.text.splitlines())
         return rp
 
-    def _get(self, url: str, *, page: bool) -> _Fetched | None:
+    def _get(self, url: str, *, page: bool, file_limit: int | None = None) -> _Fetched | None:
+        # some sites answer 406 to "Accept: text/html" on robots.txt and images
+        headers = None if page and file_limit is None else {"Accept": "*/*"}
         for _ in range(MAX_REDIRECTS + 1):
             if not in_domain(urlsplit(url).hostname, self.domain):
                 return None
@@ -238,14 +241,19 @@ class _Fetcher:
             if page:
                 self.page_requests += 1
             try:
-                with self.client.stream("GET", url) as resp:
+                with self.client.stream("GET", url, headers=headers) as resp:
                     if resp.is_redirect:
                         url = _clean_url(urljoin(url, resp.headers["location"]))
                         continue
                     ctype = resp.headers.get("content-type", "")
-                    if page and (resp.status_code != 200 or not _is_html(ctype)):
+                    if page and resp.status_code != 200:
                         return None
-                    body = _read_limited(resp)
+                    if file_limit is not None:
+                        body = _read_limited(resp, file_limit + 1)
+                        return _Fetched(url, 200, "", body) if len(body) <= file_limit else None
+                    if page and not _is_html(ctype):
+                        return None
+                    body = _read_limited(resp, MAX_BYTES)
                     return _Fetched(url, resp.status_code, _decode(body, resp.charset_encoding))
             except httpx.HTTPError:
                 return None
@@ -254,6 +262,11 @@ class _Fetcher:
     def page(self, url: str) -> Page | None:
         got = self._get(url, page=True)
         return Page(got.url, got.text) if got else None
+
+    def file(self, url: str, max_bytes: int) -> bytes | None:
+        """Raw body under the same rules as page(); None when it exceeds `max_bytes`."""
+        got = self._get(url, page=True, file_limit=max_bytes)
+        return got.body if got else None
 
 
 def crawl_site(

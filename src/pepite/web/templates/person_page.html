@@ -31,7 +31,7 @@
       {% if company %}
       <section class="card company-card" aria-label="Company" data-foldable>
         <header class="cc-head">
-          {{ avatar(company.name, "co") }}
+          {{ avatar(company.name, "co", logo=co_logo(company.id)) }}
           <div class="cc-id"><span class="cc-line"><a class="cc-name" href="/companies/{{ company.id }}">{{ company.name }}</a>{% if cscore %}<span class="chip {{ cscore.tone }}" title="Record completeness: how many of the fields we look for are filled in">{{ cscore.label }} <span class="n">{{ cscore.value }}</span></span>{% endif %}</span><span class="muted">{{ [company.industry_label or company.industry, (company.size_range ~ " employees") if company.size_range else none] | select | join(" · ") }}</span></div>
           <details class="dd cc-more">
             <summary class="btn ghost icon-only sm" aria-label="Company actions" title="Company actions">{{ ri("ellipsis", "sm") }}</summary>

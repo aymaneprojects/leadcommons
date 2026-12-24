@@ -2,19 +2,41 @@
 
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
 from typing import Any
 
 from fastapi import Request
 
+from pepite import insights
 from pepite.web.i18n import LocaleTemplates, install_filters
 
 WEB_DIR = Path(__file__).parent
 TEMPLATES_DIR = WEB_DIR / "templates"
 STATIC_DIR = WEB_DIR / "static"
 
+
+def _logo_context(request: Request) -> dict[str, Any]:
+    """co_logo(company_id) for templates: a URL, or None for the monogram.
+
+    shortcut: reads every logo id once per page, query by the page's ids past ~100k logos."""
+
+    @cache
+    def versions() -> dict[str, str]:
+        try:
+            return insights.logo_versions(request.app.state.store)
+        except Exception:  # never break a page for missing logos
+            return {}
+
+    def co_logo(company_id: str | None) -> str | None:
+        version = versions().get(company_id)
+        return f"/companies/{company_id}/logo?v={version}" if version else None
+
+    return {"co_logo": co_logo}
+
+
 # English, or the request's language (pepite.web.i18n).
-templates = LocaleTemplates(directory=str(TEMPLATES_DIR))
+templates = LocaleTemplates(directory=str(TEMPLATES_DIR), context_processors=[_logo_context])
 install_filters(templates.env)
 
 

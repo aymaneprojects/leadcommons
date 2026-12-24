@@ -3,13 +3,16 @@
 Built on the crawler's fetcher (robots.txt, User-Agent, delay between requests, size limit,
 same-site redirects) and additionally keeps the homepage's response headers and cookie names,
 which the technology detector needs. Team pages are deliberately not visited: insights hold
-company data only. Snapshots are cached per domain for CACHE_TTL seconds.
+company data only. The icon the homepage declares is kept as the company's logo.
+Snapshots are cached per domain for CACHE_TTL seconds.
 """
 
 from __future__ import annotations
 
 import heapq
 import itertools
+import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -24,6 +27,9 @@ from pepite.enrich.crawl import Page
 
 CACHE_TTL = 900.0
 CACHE_SIZE = 8
+MAX_LOGO_BYTES = 200_000
+
+log = logging.getLogger(__name__)
 
 _KEYWORDS: tuple[str, ...] = (
     "careers, career, jobs, join us, join our team, work with us, we are hiring, hiring, "
@@ -46,6 +52,7 @@ class Snapshot:
     headers: dict[str, str] = field(default_factory=dict)  # homepage, lower-case names
     cookies: list[str] = field(default_factory=list)  # cookie names set by the homepage
     links: list[str] = field(default_factory=list)  # every absolute URL seen (a, iframe, script)
+    logo: tuple[str, bytes] | None = None  # (MIME type, image)
 
 
 def link_priority(url: str, text: str) -> int | None:
@@ -75,6 +82,53 @@ def _links_of(page: Page) -> list[tuple[str, str]]:
             if src:
                 out.append((crawl._clean_url(urljoin(page.url, src)), ""))  # noqa: SLF001
     return out
+
+
+def image_type(data: bytes) -> str | None:
+    """MIME type from the file signature; None for anything but a raster image (SVG can script)."""
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    for magic, mime in (
+        (b"\x89PNG\r\n\x1a\n", "image/png"),
+        (b"\xff\xd8\xff", "image/jpeg"),
+        (b"GIF87a", "image/gif"),
+        (b"GIF89a", "image/gif"),
+        (b"\x00\x00\x01\x00", "image/x-icon"),
+    ):
+        if data.startswith(magic):
+            return mime
+    return None
+
+
+def icon_urls(page: Page) -> list[str]:
+    """Biggest apple-touch-icon, biggest declared icon, then /favicon.ico."""
+    best: dict[int, tuple[int, str]] = {}
+    for node in page.tree().css("link[rel][href]"):
+        rel = (node.attributes.get("rel") or "").lower().split()
+        href = (node.attributes.get("href") or "").strip()
+        kind = 0 if any(r.startswith("apple-touch-icon") for r in rel) else 1
+        if not href or (kind and "icon" not in rel):
+            continue
+        if "svg" in (node.attributes.get("type") or "").lower() or re.search(
+            r"\.svg\b", href, re.I
+        ):
+            continue
+        size = max(map(int, re.findall(r"\d{1,4}", node.attributes.get("sizes") or "")), default=0)
+        if kind not in best or size > best[kind][0]:
+            best[kind] = (size, href)
+    hrefs = [best[k][1] for k in sorted(best)] + ["/favicon.ico"]
+    return list(dict.fromkeys(crawl._clean_url(urljoin(page.url, h)) for h in hrefs))  # noqa: SLF001
+
+
+def _logo(fetcher: crawl._Fetcher, home: Page) -> tuple[str, bytes] | None:  # noqa: SLF001
+    try:
+        for url in icon_urls(home):
+            data = fetcher.file(url, MAX_LOGO_BYTES)
+            if data and (mime := image_type(data)):
+                return mime, data
+    except Exception:  # a broken icon link must never cost the analysis
+        log.info("no logo for %s", fetcher.domain, exc_info=True)
+    return None
 
 
 def _cookie_names(headers: httpx.Headers) -> list[str]:
@@ -156,6 +210,7 @@ def snapshot_site(
             else:
                 links.extend(url for url, _ in _links_of(page))
         snap.links = list(dict.fromkeys(links))
+        snap.logo = _logo(fetcher, home)
     return snap
 
 

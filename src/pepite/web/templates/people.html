@@ -38,7 +38,7 @@
                   <span class="namecell">{{ avatar(x.full_name, "pe") }}<a class="co-name" href="/people/{{ x.id }}" hx-get="/people/{{ x.id }}" hx-target="#drawer" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">{{ x.full_name }}</a>{% if x.id in saved_ids %}<span class="chip ok">Saved</span>{% endif %}</span>
                 {%- elif col.key == "title" -%}{{ x.title or "" }}
                 {%- elif col.key == "company" -%}
-                  {% if co %}<span class="namecell">{{ avatar(co.name, "co", "sm") }}<a class="co-link" href="/companies/{{ co.id }}" hx-get="/companies/{{ co.id }}" hx-target="#drawer" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">{{ co.name }}</a></span>
+                  {% if co %}<span class="namecell">{{ avatar(co.name, "co", "sm", co_logo(co.id)) }}<a class="co-link" href="/companies/{{ co.id }}" hx-get="/companies/{{ co.id }}" hx-target="#drawer" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">{{ co.name }}</a></span>
                   {% elif x.company_domain %}<span class="namecell">{{ avatar(x.company_domain, "co", "sm") }}<span class="mono dim">{{ x.company_domain }}</span></span>{% endif %}
                 {%- elif col.key == "email" -%}
                   {% if e %}

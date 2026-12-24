@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon %}
+{% from "_macros.html" import icon, avatar %}
 {% from "_shell_macros.html" import tic %}
 {% if m.role == "user" %}
 <article class="msg u" id="msg-{{ m.id }}"><div class="bubble">{% if m.data and m.data.attachment %}<span class="chip plain bubble-att">{{ tic("paperclip", "sm") }} {{ m.data.attachment.name }}</span>{% if m.content %}<br>{% endif %}{% endif %}{{ m.content }}</div></article>
@@ -10,7 +10,7 @@
   {% if d.cards %}
   <ul class="res-cards">
     {% for c in d.cards %}
-    <li><a class="res-item" href="{{ c.href }}"><span class="av {{ 'co' if c.kind == 'company' else 'pe' }} tone-{{ tone(c.title) }}" aria-hidden="true">{{ initials(c.title) }}</span><span class="ri-t"><b>{{ c.title }}</b><span class="muted">{{ c.sub }}</span>{% if c.meta %}<span class="muted ri-m">{{ c.meta }}</span>{% endif %}</span>{{ tic("chevron-right", "sm") }}</a></li>
+    <li><a class="res-item" href="{{ c.href }}">{{ avatar(c.title, "co" if c.kind == "company" else "pe", logo=co_logo(c.id)) }}<span class="ri-t"><b>{{ c.title }}</b><span class="muted">{{ c.sub }}</span>{% if c.meta %}<span class="muted ri-m">{{ c.meta }}</span>{% endif %}</span>{{ tic("chevron-right", "sm") }}</a></li>
     {% endfor %}
   </ul>
   {% endif %}
