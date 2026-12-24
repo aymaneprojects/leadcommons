@@ -1,0 +1,140 @@
+{% set repo = "https://github.com/aymaneprojects/leadcommons" %}
+{% set shots = "fr" if ui_lang() == "fr" else "en" %}
+{% set pitch = "Free, open-source B2B prospecting built only from public, lawful data. Find companies, the people who run them and their work email, on your own computer." %}
+{% macro cta() -%}
+{% if demo %}<a class="w-btn primary" href="/companies">Try the demo</a>{% else %}<a class="w-btn primary" href="/">Open Pépite</a>{% endif %}
+{%- endmacro %}
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pépite · Free and open-source B2B prospecting</title>
+  <meta name="description" content="{{ pitch }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pépite">
+  <meta property="og:title" content="Pépite">
+  <meta property="og:description" content="{{ pitch }}">
+  <meta property="og:image" content="{{ base }}/static/img/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/static/icons/pepite.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/space-grotesk-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/welcome.css">
+  <script>try{var t=localStorage.getItem("lc-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body class="welcome">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="w-hero w-dark">
+  <img class="w-photo" src="/static/img/ore.webp" width="1920" height="1100" alt="" fetchpriority="high">
+  <header class="w-wrap w-nav">
+    <a class="brand" href="/welcome"><span class="logo" aria-hidden="true"></span>Pépite</a>
+    <nav aria-label="On this page">
+      <a href="#product">What it does</a>
+      <a href="#data">Where the data comes from</a>
+      <a href="#privacy">Privacy</a>
+      <a href="{{ repo }}/blob/main/docs/install.md">Install</a>
+    </nav>
+    {{ cta() }}
+  </header>
+  <div class="w-wrap w-lead">
+    <h1>Prospecting that costs nothing and hides nothing.</h1>
+    <p>Pépite finds the companies you want to sell to, the people who run them and their likely work email, then helps you write to them. It is free, open source, and runs on your computer.</p>
+    <div class="w-actions">{{ cta() }}<a class="w-btn" href="{{ repo }}">See the code on GitHub</a></div>
+    {% if demo %}<p class="w-note">The demo searches real companies. Finding people and emails is turned off there: install Pépite for that.</p>{% endif %}
+  </div>
+  <div class="w-wrap w-screen"><img src="/static/img/search-{{ shots }}.webp" width="2000" height="1056" alt="Company search in Pépite: French information and communication companies with 51 to 200 employees, and the register each one comes from"></div>
+</div>
+
+<main id="main">
+  <section id="product" class="w-wrap w-section">
+    <h2>From a first idea to a first reply</h2>
+    <p class="w-intro">Filter by place, industry, size and keywords, or type who you are looking for and let the filters fill in. Then keep going in the same place.</p>
+
+    <div class="w-row">
+      <div>
+        <h3>The right person, and an address you can judge</h3>
+        <p>Pépite reads a company's public pages and official officer registers, learns how that company writes its addresses, then checks each one. Every email carries a status and a score, so you know what you are sending to.</p>
+        <a href="{{ repo }}/blob/main/docs/email-quality.md">How emails are scored</a>
+      </div>
+      <img class="w-shot" loading="lazy" src="/static/img/people-{{ shots }}.webp" width="1600" height="764" alt="People search with names, job titles, companies and an email status for each person. The people shown are invented.">
+    </div>
+
+    <div class="w-row flip">
+      <div>
+        <h3>Emails that leave from your own mailbox</h3>
+        <p>Write a sequence, choose the days and hours, and preview it for each person. It stops when someone replies, and every email has an unsubscribe link. No tracking pixels.</p>
+        <a href="{{ repo }}/blob/main/docs/engage.md">How sequences work</a>
+      </div>
+      <img class="w-shot" loading="lazy" src="/static/img/sequence-{{ shots }}.webp" width="1600" height="730" alt="A sequence of three emails with waiting days between them, next to a preview of the first one. The recipient is invented.">
+    </div>
+
+    <h3 class="w-also">Also included</h3>
+    <dl class="w-list">
+      <div><dt>Deals and tasks</dt><dd>Pipeline, meetings, calls and reminders, next to the companies they concern.</dd></div>
+      <div><dt>CSV enrichment</dt><dd>Upload a file, get it back with domains, people and emails.</dd></div>
+      <div><dt>Workflows and webhooks</dt><dd>Let routine steps run by themselves and tell your other tools.</dd></div>
+      <div><dt>Your AI assistant</dt><dd>A built-in MCP server lets Claude, ChatGPT and others search and build lists for you.</dd></div>
+    </dl>
+  </section>
+
+  <section id="data" class="w-data w-dark">
+    <img class="w-photo" loading="lazy" src="/static/img/windows.webp" width="1200" height="1091" alt="Lit office windows on a dark building at night">
+    <div class="w-data-text">
+      <h2>21.8 million companies, straight from the registers</h2>
+      <p>Active companies in 227 countries, rebuilt every month from official registers and open datasets. Every record shows where each fact comes from.</p>
+      <table>
+        <caption class="sr-only">Data sources</caption>
+        <thead class="sr-only"><tr><th scope="col">Source</th><th scope="col">Covers</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" translate="no">INSEE SIRENE</th><td>France</td></tr>
+          <tr><th scope="row" translate="no">Companies House</th><td>United Kingdom</td></tr>
+          <tr><th scope="row" translate="no">Brønnøysund Register Centre</th><td>Norway</td></tr>
+          <tr><th scope="row" translate="no">Australian Business Register</th><td>Australia</td></tr>
+          <tr><th scope="row" translate="no">Corporations Canada</th><td>Canada</td></tr>
+          <tr><th scope="row" translate="no">GLEIF, Wikidata</th><td>Worldwide</td></tr>
+        </tbody>
+      </table>
+      <a href="{{ repo }}/blob/main/docs/data-sources.md">Sources and licences</a>
+    </div>
+  </section>
+
+  <section id="privacy" class="w-wrap w-section w-privacy">
+    <div>
+      <h2>Your leads stay with you</h2>
+      <p class="w-intro">Installed on your computer, Pépite keeps people, emails and lists in a database you own. There is no Pépite cloud and no telemetry.</p>
+      <a href="{{ repo }}/blob/main/docs/privacy.md">Read the privacy notes</a>
+    </div>
+    <ul>
+      <li><b>Only what is public.</b> <span>No LinkedIn scraping, no bought data, no personal mobile numbers, nothing behind a login.</span></li>
+      <li><b>Polite by default.</b> <span>The crawler respects robots.txt, slows itself down and says who it is.</span></li>
+      <li><b>A no is a no.</b> <span>Anyone can opt out on a public page. The list is stored as hashes and checked everywhere.</span></li>
+    </ul>
+  </section>
+
+  <section class="w-end w-dark">
+    <img class="w-photo" loading="lazy" src="/static/img/workbench.webp" width="1800" height="1150" alt="">
+    <div class="w-wrap">
+      <h2>For people who do the selling themselves</h2>
+      <p>Freelancers, students, associations, founders at the very start: Pépite is made for those who cannot pay for sales software. No credits, no seats, no paid plan. The code is yours to read, change and host.</p>
+      <div class="w-actions">{{ cta() }}<a class="w-btn" href="{{ repo }}/blob/main/docs/install.md">Install guide</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="w-wrap w-foot">
+  <a class="brand" href="/welcome"><span class="logo" aria-hidden="true"></span>Pépite</a>
+  <nav aria-label="Footer">
+    <a href="{{ repo }}">GitHub</a>
+    <a href="{{ repo }}/tree/main/docs">Documentation</a>
+    <a href="{{ repo }}/issues">Report a problem</a>
+    <a href="/opt-out">Opt out</a>
+    <a href="{{ repo }}/blob/main/LICENSE">AGPL-3.0 licence</a>
+  </nav>
+  <p>Photos: Bogdan Vaskan, HYEWON HWANG and Ali Kaan Uçar, on Unsplash.</p>
+</footer>
+</body>
+</html>

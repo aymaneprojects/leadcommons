@@ -26,7 +26,7 @@
     {% if cid %}
     <form method="post" action="/assistant/{{ cid }}/delete" onsubmit="return confirm('Delete this conversation?')"><button class="btn ghost" type="submit">{{ tic("trash-2") }} Delete chat</button></form>
     {% endif %}
-    {% if not embed %}<span class="grow"></span><a class="btn explore-btn" href="/">Back to the app {{ tic("arrow-right", "sm") }}</a>{% endif %}
+    {% if not embed %}<span class="grow"></span><a class="btn explore-btn" href="{{ home_path(request) }}">Back to the app {{ tic("arrow-right", "sm") }}</a>{% endif %}
   </div>
   <aside class="chat-history" id="chat-history" hidden aria-label="Conversation history">
     <h2>History</h2>

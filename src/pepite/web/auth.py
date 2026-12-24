@@ -1,7 +1,7 @@
 """Login for server mode. SHARED CONTRACT (signatures). Owner: app-core agent.
 
-When settings.auth_required: every route except /login, /logout, /opt-out, /static/*,
-/healthz needs a signed session cookie; HTML requests redirect to /login?next=...,
+When settings.auth_required: every route except /login, /logout, /opt-out, /welcome,
+/static/*, /healthz needs a signed session cookie; HTML requests redirect to /login?next=...,
 /api/* requests get 401 JSON. The login page renders template "login.html" with context
 {"request", "error": str | None, "next": str} (template owned by the UI agent).
 """
@@ -29,7 +29,7 @@ SCRYPT_R = 8
 SCRYPT_P = 1
 SALT_BYTES = 16
 
-PUBLIC_PATHS = ("/login", "/logout", "/opt-out", "/healthz")
+PUBLIC_PATHS = ("/login", "/logout", "/opt-out", "/healthz", "/welcome")
 PUBLIC_PREFIXES = ("/static/", "/u/")
 
 RATE_LIMIT_FAILURES = 5

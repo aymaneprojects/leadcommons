@@ -30,7 +30,7 @@
     </div>
     <nav aria-label="Main">
       <div class="nav-home">
-        {{ nav("/", "home", "Home", "house") }}
+        {{ nav(home_path(request), "home", "Home", "house") }}
         <a class="nav-phone" href="/calls" aria-label="Calls" data-tip="Calls"{% if active == 'calls' %} aria-current="page"{% endif %}>{{ tic("phone") }}</a>
       </div>
       {{ nav("/assistant", "assistant", "Assistant", "sparkles") }}
@@ -183,7 +183,7 @@
     </div>
     <div class="pal-group" data-pal-group="Pages">
       <div class="pal-head">Pages</div>
-      <a class="pal-item" role="option" href="/" data-kw="home dashboard getting started">{{ tic("house") }}<span class="pal-label">Home</span></a>
+      <a class="pal-item" role="option" href="{{ home_path(request) }}" data-kw="home dashboard getting started">{{ tic("house") }}<span class="pal-label">Home</span></a>
       <a class="pal-item" role="option" href="/assistant" data-kw="assistant ai chat">{{ tic("sparkles") }}<span class="pal-label">Assistant</span></a>
       <a class="pal-item" role="option" href="/people" data-kw="people leads contacts">{{ tic("users") }}<span class="pal-label">People</span></a>
       <a class="pal-item" role="option" href="/companies" data-kw="companies search find">{{ tic("building-2") }}<span class="pal-label">Companies</span></a>

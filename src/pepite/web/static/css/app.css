@@ -316,6 +316,11 @@ html:not(.js) dialog .close-dlg { display: none; }
 .solo .brand { justify-content: center; padding-bottom: 18px; font-size: 22px; }
 .solo form { display: grid; gap: 12px; }
 .solo .btn { width: 100%; }
+.solo-more { margin: 14px 0 0; text-align: center; }
+@media (min-width: 900px) {
+  .solo { grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); padding: 0; }
+  .solo::before { content: ""; place-self: stretch; background: #1A1816 url("/static/img/ore-tall.webp") center / cover; }
+}
 
 .drop { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 22px; text-align: center; background: var(--raised); display: grid; gap: 10px; justify-items: center; }
 .steps { padding-left: 20px; margin: 0 0 8px; }

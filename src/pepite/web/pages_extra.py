@@ -28,6 +28,7 @@ from pepite.web.pages import (
     csrf,
     done,
     form_values,
+    is_demo,
     is_htmx,
     load_state,
     render,
@@ -1097,9 +1098,27 @@ def onboarding_hub(request: Request) -> Response:
     )
 
 
+def home_path(request: Request) -> str:
+    """Where the app's Home links go: in the public demo "/" is the presentation page."""
+    return "/onboarding" if is_demo(request) else "/"
+
+
+templates.env.globals["home_path"] = home_path
+
+
+@router.get("/welcome", response_class=HTMLResponse)
+def welcome(request: Request) -> Response:
+    """Public presentation page; needs nothing from the store, so it stays fast."""
+    ctx = {"demo": is_demo(request), "base": str(request.base_url).rstrip("/")}
+    return templates.TemplateResponse(request, "welcome.html", ctx)
+
+
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request) -> Response:
     from pepite.store.tools import repo_for
+
+    if is_demo(request):
+        return welcome(request)
 
     state = load_state(request.app.state.settings)
     groups = hub_groups(request)

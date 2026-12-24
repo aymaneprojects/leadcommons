@@ -7,6 +7,6 @@
   <h1>{{ title }}</h1>
   {% if soon %}<p><span class="badge">Coming soon</span></p>{% endif %}
   <p class="muted">{{ blurb }}</p>
-  <a class="btn primary" href="/">Back to Home</a>
+  <a class="btn primary" href="{{ home_path(request) }}">Back to Home</a>
 </div>
 {% endblock %}

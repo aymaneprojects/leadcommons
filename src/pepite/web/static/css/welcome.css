@@ -1,0 +1,97 @@
+/* Public page (/welcome). Uses the tokens of app.css; photo sections are dark in both themes. */
+.w-dark {
+  --bg: #121110; --surface: #1A1816; --line: #45403A; --text: #F2EEEA; --muted: #C2BBB2;
+  --orange: #FF6B1A; --orange-hover: #FF8A45; --orange-text: #FF9A5C; --on-orange: #121110;
+  position: relative; isolation: isolate; overflow: hidden; background: var(--bg); color: var(--text); color-scheme: dark;
+}
+.w-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+
+.welcome { font-size: 17px; line-height: 1.6; font-variant-numeric: normal; }
+.welcome h1, .welcome h2 { font-weight: 600; letter-spacing: -.03em; line-height: 1.08; text-wrap: balance; }
+.welcome h1 { font-size: clamp(38px, 5.2vw, 68px); }
+.welcome h2 { font-size: clamp(30px, 3.8vw, 46px); }
+.welcome h3 { font-size: clamp(21px, 2vw, 26px); letter-spacing: -.015em; line-height: 1.25; text-wrap: balance; }
+.welcome p { margin: 0; text-wrap: pretty; }
+.welcome section { scroll-margin-top: 24px; }
+.w-wrap { width: min(1200px, 100% - 40px); margin-inline: auto; }
+.w-row a, .w-privacy a, .w-data a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+.w-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 1px solid #6B645C; border-radius: 10px; color: var(--text); background: rgba(18, 17, 16, .55); font-weight: 600; font-size: 16px; white-space: nowrap; }
+.w-btn:hover { border-color: var(--text); text-decoration: none; }
+.w-btn.primary { background: var(--orange); border-color: var(--orange); color: var(--on-orange); }
+.w-btn.primary:hover { background: var(--orange-hover); border-color: var(--orange-hover); }
+.w-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.w-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(18, 17, 16, .86) 0, rgba(18, 17, 16, .66) 50%, rgba(18, 17, 16, 0) 85%), linear-gradient(0deg, #121110 calc(100% - 960px), transparent calc(100% - 420px)); }
+.w-hero .w-photo { height: 960px; }
+.w-nav { display: flex; align-items: center; gap: 28px; padding: 20px 0; }
+.w-nav .brand, .w-foot .brand { padding: 0; font-size: 20px; }
+.w-nav nav { display: flex; gap: 28px; margin-left: auto; font-size: 15px; }
+.w-nav nav a { color: var(--text); padding: 10px 0; }
+.w-nav .w-btn { min-height: 44px; padding: 0 16px; font-size: 15px; }
+.w-lead { padding: clamp(44px, 5vw, 76px) 0 clamp(40px, 4vw, 56px); }
+.w-lead h1 { max-width: 19ch; }
+.w-lead > p { max-width: 58ch; margin: 24px 0 32px; font-size: clamp(17px, 1.5vw, 20px); color: #DDD6CE; }
+.w-lead > .w-note { margin: 18px 0 0; font-size: 15px; color: var(--muted); }
+.w-screen img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-bottom: 0; border-radius: 14px 14px 0 0; box-shadow: 0 -20px 90px rgba(0, 0, 0, .55); }
+
+.w-section { padding: clamp(72px, 9vw, 124px) 0; }
+.w-intro { max-width: 60ch; margin-top: 18px !important; font-size: 19px; color: var(--muted); }
+.w-row { display: grid; grid-template-columns: 4fr 7fr; gap: clamp(32px, 5vw, 72px); align-items: center; margin-top: clamp(56px, 7vw, 96px); }
+.w-row p { margin: 14px 0 10px; color: var(--muted); }
+.w-row.flip > div { order: 2; }
+.w-row.flip { grid-template-columns: 7fr 4fr; }
+.w-shot { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.w-also { margin-top: clamp(64px, 8vw, 104px); }
+.w-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 5vw, 72px); margin: 20px 0 0; }
+.w-list > div { padding: 20px 0; border-top: 1px solid var(--line); }
+.w-list dt { font-weight: 600; }
+.w-list dd { margin: 4px 0 0; color: var(--muted); }
+
+.w-data { display: grid; grid-template-columns: 1fr 1fr; }
+.w-data .w-photo { position: static; min-height: 100%; height: 0; }
+.w-data-text { padding: clamp(64px, 8vw, 120px) max(20px, (100vw - 1200px) / 2) clamp(64px, 8vw, 120px) clamp(28px, 5vw, 80px); }
+.w-data-text > p { margin: 20px 0 28px; color: var(--muted); }
+.w-data table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 16px; }
+.w-data tbody th, .w-data tbody td { padding: 11px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 500; }
+.w-data tbody td { text-align: right; color: var(--muted); font-weight: 400; }
+
+.w-privacy { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(36px, 6vw, 88px); }
+.w-privacy .w-intro { margin-bottom: 10px; }
+.w-privacy ul { list-style: none; margin: 0; padding: 0; }
+.w-privacy li { padding: 22px 0; border-top: 1px solid var(--line); }
+.w-privacy li:first-child { border-top: 0; padding-top: 6px; }
+.w-privacy li b { display: block; font: 600 20px/1.3 var(--font-head); }
+.w-privacy li span { display: block; margin-top: 4px; color: var(--muted); }
+
+.w-end { padding: clamp(96px, 14vw, 200px) 0; }
+.w-end::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(18, 17, 16, .94) 0, rgba(18, 17, 16, .8) 42%, rgba(18, 17, 16, 0) 85%); }
+.w-end h2 { max-width: 16ch; }
+.w-end p { max-width: 48ch; margin: 20px 0 32px; color: #DDD6CE; }
+
+.w-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; padding: 36px 0 44px; font-size: 15px; }
+.w-foot nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin-left: auto; }
+.w-foot nav a { color: var(--text); padding: 10px 0; }
+.w-foot p { flex-basis: 100%; font-size: 14px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .w-nav nav { display: none; }
+  .w-nav .w-btn { margin-left: auto; }
+  .w-row, .w-row.flip, .w-data, .w-privacy { grid-template-columns: minmax(0, 1fr); }
+  .w-row { gap: 24px; }
+  .w-row.flip > div { order: 0; }
+  .w-data .w-photo { min-height: 0; height: 300px; }
+  .w-data-text { padding: 48px 20px 64px; }
+  .w-foot nav { margin-left: 0; }
+}
+@media (max-width: 600px) {
+  .w-hero::after { background: linear-gradient(0deg, #121110 5%, rgba(18, 17, 16, .72) 60%); }
+  .w-actions .w-btn { flex: 1 1 100%; }
+  /* A whole desktop screen is unreadable at this width: show its left part, larger. */
+  .w-screen { margin-right: 0; width: calc(100% - 20px); }
+  .w-screen img { height: 380px; object-fit: cover; object-position: 5% 0; border-right: 0; border-radius: 12px 0 0; }
+  .w-shot { height: 250px; object-fit: cover; object-position: 0 0; }
+  .w-list { grid-template-columns: minmax(0, 1fr); }
+  .w-end .w-photo { object-position: 45% 50%; }
+  .w-end::after { background: rgba(18, 17, 16, .76); }
+}
