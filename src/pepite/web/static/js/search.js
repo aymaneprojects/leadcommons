@@ -45,7 +45,8 @@
     var q = new URLSearchParams(location.search);
     if (q.has("per") || (per !== "50" && per !== "100")) return;
     q.set("per", per);
-    location.replace(location.pathname + "?" + q.toString());
+    var url = location.pathname + "?" + q.toString();
+    if (window.lcVisit) window.lcVisit(url, { replace: true }); else location.replace(url);
   }
 
   /* ---------- columns + Search settings drawer ----------
@@ -635,6 +636,7 @@
   }
   doc.addEventListener("htmx:afterSettle", init);
   restorePerPage();
+  doc.addEventListener("lc:page", restorePerPage);
   init();
 })();
 

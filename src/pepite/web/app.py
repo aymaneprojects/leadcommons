@@ -9,11 +9,10 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 
 from pepite import __version__
 from pepite.config import Settings
-from pepite.web.deps import STATIC_DIR
+from pepite.web.deps import STATIC_DIR, CachedStatic
 
 
 def create_app(
@@ -48,7 +47,7 @@ def create_app(
     if hasattr(jobs, "attach_state"):
         jobs.attach_state(app.state)
 
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.mount("/static", CachedStatic(directory=str(STATIC_DIR)), name="static")
 
     from pepite.web import (
         api,

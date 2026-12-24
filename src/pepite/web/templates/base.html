@@ -23,7 +23,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <div class="app{% block app_class %}{% endblock %}">
   {% block sidebar %}
-  <aside class="sidebar" aria-label="Sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="side-top">
       <a class="brand" href="/" aria-label="Pépite home"><span class="logo" aria-hidden="true"></span><span class="brand-name">Pépite</span></a>
       <button class="collapse-btn" type="button" data-collapse aria-expanded="true" aria-label="Collapse sidebar" data-tip="Expand sidebar">{{ tic("chevrons-left") }}</button>
@@ -81,9 +81,14 @@
     </div>
   </aside>
   {% endblock %}
+  {# before the first paint: closed groups and scroll position, so the menu does not move between pages #}
+  <script>(function(){var s=document.getElementById("sidebar");if(!s)return;try{s.querySelectorAll("[data-group]").forEach(function(g){if(localStorage.getItem("lc-group-"+g.getAttribute("data-group"))==="0")g.setAttribute("aria-expanded","false");});(s.querySelector("nav")||s).scrollTop=sessionStorage.getItem("lc-side")||0;}catch(e){}})();</script>
+  <a class="nav-scrim" href="#main" data-nav-close aria-label="Close menu"></a>
 
   <div class="main-col">
     <header class="topbar">
+      <a class="btn ghost icon-only nav-open-btn" href="#sidebar" data-nav-open aria-expanded="false" aria-controls="sidebar" aria-label="Open menu">{{ tic("menu") }}</a>
+      <a class="brand top-brand" href="/" aria-label="Pépite home"><span class="logo" aria-hidden="true"></span><span class="brand-name">Pépite</span></a>
       <form class="topsearch" action="/companies" method="get" role="search">
         {{ icon("search") }}
         <label class="sr-only" for="shell-topsearch">Search companies, people or ask anything</label>
@@ -98,7 +103,7 @@
           <div class="menu" id="jobs-menu" hidden role="region" aria-label="Recent jobs" data-quiet
                hx-get="/partials/jobs" hx-trigger="load-jobs, every 3s [!document.getElementById('jobs-menu').hidden]" hx-swap="innerHTML"></div>
         </div>
-        <a class="btn assistant-btn" href="/assistant" data-assistant-panel aria-controls="assist-panel" aria-expanded="false">{{ tic("sparkles") }} AI Assistant</a>
+        <a class="btn assistant-btn" href="/assistant" data-assistant-panel aria-controls="assist-panel" aria-expanded="false">{{ tic("sparkles") }} <span class="btn-label">AI Assistant</span></a>
         <div class="notif">
           <button class="btn ghost icon-only notif-btn" type="button" data-notif-toggle aria-expanded="false" aria-controls="notif-menu" aria-label="Notifications">
             {{ icon("bell") }}<span class="notif-badge" data-notif-badge hidden></span>
@@ -131,7 +136,7 @@
         </details>
       </div>
     </header>
-    <main id="main" class="content">
+    <main id="main" class="content" tabindex="-1">
       {% if request.app.state.settings.mode == "demo" %}
       <div class="demo-banner" role="note">
         <b>Public demo.</b> Search the open company data freely. Finding people and emails, the Assistant's website reading, webhooks and scheduled workflows are turned off here,
@@ -221,7 +226,7 @@
       <a class="pal-item" role="option" href="/settings/integrations" data-kw="add webhook endpoint">{{ tic("webhook") }}<span class="pal-label">Add a webhook</span></a>
       <a class="pal-item" role="option" data-top href="/enrich" data-kw="enrich csv upload file">{{ tic("file-up") }}<span class="pal-label">Enrich a CSV file</span></a>
       <a class="pal-item" role="option" data-top href="/settings/email-health" data-kw="check dns domain spf dmarc mx">{{ tic("heart-pulse") }}<span class="pal-label">Check a domain's email setup</span></a>
-      <a class="pal-item" role="option" href="#" data-theme-toggle data-kw="theme dark light mode">{{ tic("sun") }}<span class="pal-label">Switch light / dark theme</span></a>
+      <a class="pal-item" role="option" href="#" data-theme-toggle data-kw="theme dark light mode">{{ icon("sun") }}<span class="pal-label">Switch light / dark theme</span></a>
     </div>
     <div id="lc-palette-remote"></div>
     <div class="pal-none" data-pal-none hidden>No match. Press Enter to search companies.</div>
@@ -233,13 +238,14 @@
     <span><span class="kbd">↵</span> Select</span>
   </div>
 </dialog>
-{% block dialogs %}{% endblock %}
-<script src="/static/vendor/htmx.min.js"></script>
-<script src="/static/js/app.js"></script>
-<script src="/static/js/search.js"></script>
-<script src="/static/js/shell.js"></script>
-<script src="/static/js/engage.js"></script>
-<script src="/static/js/pipeline.js"></script>
-<script src="/static/js/tools.js"></script>
+<div id="page-dialogs">{% block dialogs %}{% endblock %}</div>
+<script src="{{ asset('vendor/htmx.min.js') }}"></script>
+<script src="{{ asset('js/app.js') }}"></script>
+<script src="{{ asset('js/search.js') }}"></script>
+<script src="{{ asset('js/shell.js') }}"></script>
+<script src="{{ asset('js/engage.js') }}"></script>
+<script src="{{ asset('js/pipeline.js') }}"></script>
+<script src="{{ asset('js/tools.js') }}"></script>
+<script src="{{ asset('js/feedback.js') }}"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@
   doc.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target : e.target.parentElement;
     var c = t.closest("[data-collapse]");
+    if (c && narrow.matches) { navOpen(false); return; }
     if (c) { setCollapsed(!doc.documentElement.classList.contains("nav-collapsed")); return; }
     var g = t.closest("[data-group]");
     if (g) {
@@ -50,12 +51,33 @@
     if (t.closest("[data-palette-open]")) { openPalette(); }
   });
 
-  function applyGroups() {
-    $$("[data-group]").forEach(function (g) {
-      var v = store("lc-group-" + g.getAttribute("data-group"));
-      if (v === "0") g.setAttribute("aria-expanded", "false");
-    });
+  /* ---- navigation drawer (narrow screens; without JS the links use :target) ---- */
+  var narrow = window.matchMedia("(max-width: 820px)"), root = doc.documentElement;
+  function navOpen(on) {
+    var side = $("#sidebar"), btn = $("[data-nav-open]");
+    if (!side || !btn || root.classList.contains("nav-open") === on) return;
+    root.classList.toggle("nav-open", on);
+    btn.setAttribute("aria-expanded", String(on));
+    // everything behind the drawer is inert, so focus stays inside it
+    $$(".skip, .main-col, .help-fab").forEach(function (el) { el.inert = on; });
+    if (on) $("[data-collapse]", side).focus(); else btn.focus();
   }
+  doc.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-nav-open], [data-nav-close]");
+    if (t) { e.preventDefault(); navOpen(t.hasAttribute("data-nav-open")); }
+  });
+  doc.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("dialog[open]")) navOpen(false);
+  });
+  // the collapsed rail is a wide-screen state: off in the drawer, back again on a wide window
+  function onWidth() {
+    navOpen(false);
+    root.classList.toggle("nav-collapsed", !narrow.matches && store("lc-nav") === "collapsed");
+  }
+  narrow.addEventListener("change", onWidth);
+  window.addEventListener("pageshow", onWidth);
+  doc.addEventListener("lc:page", function () { navOpen(false); });
+  onWidth();
 
   /* ---- toasts ---- */
   function toast(message, kind) {
@@ -82,6 +104,16 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
     else if (e.key === "Escape") { closeDrawer(); }
   });
+
+  /* ---- a dropdown that would leave the screen slides back inside ---- */
+  doc.addEventListener("toggle", function (e) {
+    var m = e.target.matches("details.dd[open]") && $(".menu", e.target);
+    if (!m) return;
+    m.style.translate = "";
+    var r = m.getBoundingClientRect(), w = root.clientWidth;
+    var dx = r.left < 8 ? 8 - r.left : Math.min(0, w - 8 - r.right);
+    if (dx) m.style.translate = dx + "px";
+  }, true);
 
   /* ---- jobs dropdown ---- */
   function toggleJobs() {
@@ -149,7 +181,9 @@
     refreshSelection(); applyFilterVisibility();
   });
   function applyFilterVisibility() {
-    var ws = $(".ws"); if (ws && store("lc-filters-hidden") === "1") ws.classList.add("filters-hidden");
+    var ws = $(".ws"), saved = store("lc-filters-hidden");
+    // on a narrow screen the filters stack above the results: closed until asked for
+    if (ws && (saved === "1" || (narrow.matches && saved !== "0"))) ws.classList.add("filters-hidden");
   }
 
   /* ---- command palette ---- */
@@ -239,5 +273,5 @@
   }
 
   doc.documentElement.classList.add("js");
-  applyGroups(); applyFilterVisibility(); refreshSelection();
+  applyFilterVisibility(); refreshSelection();
 })();

@@ -15,7 +15,7 @@
   <ul class="hub-list">
     {% for t in g.tasks %}
     <li class="{% if t.done %}done{% endif %}" data-task="{{ t.key }}">
-      <span class="check" aria-hidden="true">{% if t.done %}{{ icon("check", "sm") }}{% endif %}</span>
+      <span class="check" aria-hidden="true">{% if t.done %}{{ tic("check", "sm") }}{% endif %}</span>
       <span class="txt"><b>{{ t.verb }}</b> {{ t.text }}<span class="sr-only">{% if t.done %} (done){% endif %}</span></span>
       <a class="btn {% if t.primary %}primary{% endif %}" href="{{ t.href }}">{{ t.label }}</a>
     </li>

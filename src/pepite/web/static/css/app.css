@@ -148,7 +148,7 @@ details.dd[open] > .menu { display: block; }
 .page-head p { margin: 2px 0 0; color: var(--muted); }
 
 /* ---------- controls ---------- */
-input[type=text], input[type=search], input[type=password], input[type=email], input[type=file], input[type=number], select, textarea {
+input[type=text], input[type=search], input[type=password], input[type=email], input[type=file], input[type=number], input[type=url], select, textarea {
   background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 10px; font: inherit; min-height: 34px;
 }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: .85; }
@@ -190,7 +190,7 @@ a.chip:hover { text-decoration: none; border-color: var(--orange); }
 .notice.error { border-color: var(--red); }
 
 /* ---------- tables ---------- */
-.table-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+.table-wrap { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
 table.data { width: 100%; border-collapse: collapse; }
 table.data th { text-align: left; font: 600 12px var(--font-ui); color: var(--muted); padding: 9px 12px; border-bottom: 1px solid var(--line); background: var(--surface); white-space: nowrap; position: sticky; top: 0; }
 table.data td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -322,14 +322,16 @@ html:not(.js) dialog .close-dlg { display: none; }
   .solo::before { content: ""; place-self: stretch; background: #1A1816 url("/static/img/ore-tall.webp") center / cover; }
 }
 
-.drop { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 22px; text-align: center; background: var(--raised); display: grid; gap: 10px; justify-items: center; }
+.drop input { max-width: 100%; }
+.drop { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 22px; text-align: center; background: var(--raised); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center; }
 .steps { padding-left: 20px; margin: 0 0 8px; }
 .stat { display: flex; gap: 10px; align-items: center; }
 
 @media (max-width: 1100px) { .ws { grid-template-columns: minmax(0, 1fr); } .fpanel { position: static; max-height: none; } .cards3 { grid-template-columns: 1fr; } }
 @media (max-width: 820px) {
-  .app { grid-template-columns: minmax(0, 1fr); } .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
-  .nav-group { margin: 0; } .nav-group-btn, .gs-card, .nav-spacer { display: none; } .nav-items { display: flex; flex-wrap: wrap; }
+  .app { grid-template-columns: minmax(0, 1fr); }
+  /* 16px text keeps iOS from zooming into a focused field */
+  input[type=text], input[type=search], input[type=password], input[type=email], input[type=number], input[type=url], select, textarea { min-height: 40px; font-size: 16px; }
   .content { padding: 16px 14px 40px; } .topbar { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -351,8 +353,8 @@ html:not(.js) [data-open-dialog], html:not(.js) [data-toggle-filters], html:not(
 .src-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .person-line { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .person-line:last-child { border-bottom: 0; }
-.about dl { display: grid; grid-template-columns: 160px 1fr; gap: 8px 14px; margin: 0; }
-.about dt { color: var(--muted); } .about dd { margin: 0; }
+.about dl { display: grid; grid-template-columns: minmax(0, 160px) minmax(0, 1fr); gap: 8px 14px; margin: 0; }
+.about dt { color: var(--muted); } .about dd { margin: 0; overflow-wrap: anywhere; }
 table.compact td, table.compact th { padding: 7px 10px; }
 .mt { margin-top: 14px; }
 html.nav-collapsed .gs-card .t { flex-direction: column; align-items: center; gap: 2px; }
