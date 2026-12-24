@@ -770,6 +770,27 @@ class DuckDBCompanySearch:
             out += [("country", str(v), str(v), int(n)) for v, n in rows]
         return sorted(out, key=lambda r: -r[3])[:limit]
 
+    def find_places(self, names: list[str]) -> dict[str, tuple[str, list[str], str]]:
+        """Towns and regions by exact name, whatever the accents and hyphens: name (lower case,
+        words separated by spaces) -> (kind, spellings in the data, country)."""
+        if not names or not self._sources:
+            return {}
+        places = " UNION ALL ".join(
+            f"SELECT kind, value, value_lc, country, n FROM {s.alias}.places" for s in self._sources
+        )
+        folded = "trim(regexp_replace(strip_accents(value_lc), '[^a-z0-9]+', ' ', 'g'))"
+        rows = self._query(
+            f"SELECT {folded} AS name, kind, list(value ORDER BY n DESC), arg_max(country, n) "
+            f"FROM ({places}) WHERE {folded} IN ({','.join('?' * len(names))}) "
+            "GROUP BY 1, 2 ORDER BY sum(n)",
+            list(names),
+        )
+        # City filters ignore case, so "Paris" and "PARIS" are one spelling.
+        return {
+            str(name): (str(kind), list({v.lower(): v for v in reversed(vs)}.values())[::-1], cc)
+            for name, kind, vs, cc in rows
+        }
+
     def pack_info(self) -> list[dict]:
         """One dict per loaded pack file: {"file", "rows", "sources", "built_at", "indexed"}."""
         info = []

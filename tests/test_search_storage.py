@@ -269,6 +269,14 @@ def test_place_suggestions(search: DuckDBCompanySearch) -> None:
     assert search.suggest_places("  ") == []
 
 
+def test_find_places_ignores_accents_and_hyphens(search: DuckDBCompanySearch) -> None:
+    got = search.find_places(["lyon", "ile de france", "atlantis"])
+    kind, spellings, _cc = got["lyon"]
+    assert kind == "city" and [x.lower() for x in spellings] == ["lyon"]
+    assert got["ile de france"] == ("region", ["Île-de-France"], "FR")
+    assert "atlantis" not in got and search.find_places([]) == {}
+
+
 def test_threads_share_one_search(search: DuckDBCompanySearch) -> None:
     from concurrent.futures import ThreadPoolExecutor
 

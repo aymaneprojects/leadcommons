@@ -19,6 +19,10 @@
       {% if landing %}
       {% include "_search_landing.html" %}
       {% elif items %}
+      <div class="listbar">
+        <span><b>{{ fmt_int(total) }}</b> {{ "company matches" if total == 1 else "companies match" }}</span>
+        <button type="submit" form="bulk" formaction="/lists/from-search" class="btn primary" hx-disable>{{ ic("list-plus", "sm") }}<span>{% if total > max_list %}Create a list with the first {{ fmt_int(max_list) }}{% else %}Create a list with all of them{% endif %}</span></button>
+      </div>
       <div class="table-wrap tbl">
         <table class="data" data-cols="companies">
           <thead><tr>
@@ -36,7 +40,7 @@
                   <span class="namecell">{{ avatar(c.name, "co") }}<a class="co-name" href="/companies/{{ c.id }}" hx-get="/companies/{{ c.id }}" hx-target="#drawer" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">{{ c.name }}</a>{% if c.id in saved_ids %}<span class="chip ok">Saved</span>{% endif %}</span>
                 {%- elif col.key == "domain" -%}{% if c.domain %}<span class="mono dim">{{ c.domain }}</span>{% endif %}
                 {%- elif col.key == "location" -%}{% if c.city %}{{ c.city }}, {% endif %}{{ country_name(c.country) }}
-                {%- elif col.key == "industry" -%}{{ c.industry_label or isic.get(c.industry) or c.industry or "" }}
+                {%- elif col.key == "industry" -%}{{ (c.industry_label or isic.get(c.industry) or c.industry or "")|tr }}
                 {%- elif col.key == "size" -%}<span class="mono">{{ c.size_range or "" }}</span>
                 {%- elif col.key == "sources" -%}<span class="chips">{% for src in (c.sources | map(attribute="source") | unique) %}<span class="chip src">{{ src }}</span>{% endfor %}</span>
                 {%- elif col.key == "phone" -%}{% set ph = phones.get(c.id) %}{% if ph %}<a class="mono phone" href="{{ ph|tel }}" title="Business line from the company website">{{ ph }}</a>{% endif %}

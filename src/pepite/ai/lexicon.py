@@ -97,7 +97,7 @@ UPPER_CODES: dict[str, str] = {
     "AE": "AE", "TN": "TN", "SN": "SN", "UAE": "AE",
 }  # fmt: skip
 
-# Major cities -> country (the filters have no city field, so the country is used).
+# Major cities -> country, known without a data pack (packs know every town: see find_places).
 _CITIES = """
 FR: paris, lyon, marseille, toulouse, bordeaux, lille, nantes, strasbourg, montpellier, \
 rennes, nice cote d azur, grenoble, sophia antipolis
@@ -238,6 +238,25 @@ def _parse(spec: str) -> dict[str, str]:
 COUNTRY_WORDS: dict[str, str] = _parse(_COUNTRIES)
 CITY_WORDS: dict[str, str] = _parse(_CITIES)
 INDUSTRY_WORDS: dict[str, str] = _parse(_INDUSTRIES)
+
+# City words -> the spellings found in company registers, when they differ from the word.
+CITY_NAMES: dict[str, tuple[str, ...]] = {
+    "nice cote d azur": ("Nice",), "sophia antipolis": ("Valbonne", "Biot"),
+    "londres": ("London",), "munich": ("München", "Munich"), "munchen": ("München", "Munich"),
+    "frankfurt": ("Frankfurt am Main", "Frankfurt"), "cologne": ("Köln", "Cologne"),
+    "koln": ("Köln", "Cologne"), "dusseldorf": ("Düsseldorf", "Dusseldorf"),
+    "barcelone": ("Barcelona",), "seville": ("Sevilla", "Seville"),
+    "brussels": ("Bruxelles", "Brussels", "Brussel"),
+    "bruxelles": ("Bruxelles", "Brussels", "Brussel"),
+    "antwerp": ("Antwerpen", "Antwerp"), "anvers": ("Antwerpen", "Antwerp"),
+    "zurich": ("Zürich", "Zurich"), "geneva": ("Genève", "Geneva"), "geneve": ("Genève", "Geneva"),
+    "vienna": ("Wien", "Vienna"), "vienne": ("Wien", "Vienna"), "milan": ("Milano", "Milan"),
+    "rome": ("Roma", "Rome"), "lisbon": ("Lisboa", "Lisbon"), "lisbonne": ("Lisboa", "Lisbon"),
+    "copenhagen": ("København", "Copenhagen"), "copenhague": ("København", "Copenhagen"),
+    "warsaw": ("Warszawa", "Warsaw"), "varsovie": ("Warszawa", "Warsaw"),
+    "prague": ("Praha", "Prague"), "montreal": ("Montréal", "Montreal"),
+    "silicon valley": ("San Francisco", "San Jose", "Palo Alto", "Mountain View"),
+}  # fmt: skip
 
 COUNTRY_NAMES: dict[str, str] = {
     "FR": "France", "GB": "United Kingdom", "US": "United States", "DE": "Germany",

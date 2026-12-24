@@ -235,6 +235,24 @@ def test_bulk_save_to_list(app: FastAPI, client: TestClient) -> None:
     assert json.loads(r.headers["hx-trigger"])["toast"]["kind"] == "error"
 
 
+def test_list_from_a_whole_search(app: FastAPI, client: TestClient, monkeypatch) -> None:
+    store = app.state.store
+    france = [c for c in app.state.search.companies if c.country == "FR"]
+    assert "/lists/from-search" in client.get("/companies?country=FR").text
+    r = client.post("/lists/from-search", data={"next": "/companies?country=FR&per=25&page=2"})
+    (info,) = store.lists("companies")
+    assert r.status_code == 303 and r.headers["location"].startswith(f"/lists/{info.id}")
+    assert set(store.list_members(info.id)) == {c.id for c in france}
+    assert {c.id for c in france} <= store.saved_company_ids()
+    # opted-out companies stay out, and an empty result makes no list
+    store.add_suppression(france[0].domain)
+    client.post("/lists/from-search", data={"next": "/companies?country=FR"})
+    assert france[0].id not in store.list_members(store.lists("companies")[-1].id)
+    n = len(store.lists("companies"))
+    client.post("/lists/from-search", data={"next": "/companies?q=nothing-like-this"})
+    assert len(store.lists("companies")) == n
+
+
 def test_bulk_find_people_skips_missing_domain(app: FastAPI, client: TestClient) -> None:
     app.state.search.companies[3].domain = None
     c = ids(app)
@@ -358,6 +376,15 @@ def test_export_csv_companies_and_bulk(app: FastAPI, client: TestClient) -> None
         "size_range",
         "lei",
         "wikidata_id",
+        "address",
+        "postal_code",
+        "region",
+        "phone",
+        "website",
+        "registry",
+        "company_number",
+        "legal_form",
+        "founded_year",
     ]
     assert [x["name"] for x in rows] == ["Atelier Nuage", "Kestrel Systems"]
     sel = rows_of(

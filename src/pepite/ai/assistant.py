@@ -416,7 +416,7 @@ def _explain(parsed: ParsedQuery) -> list[str]:
 def _has_filters(parsed: ParsedQuery, kind: Kind) -> bool:
     c = parsed.company
     p = parsed.people
-    base = bool(c.countries or c.industries or c.size_ranges or c.keywords)
+    base = bool(c.countries or c.regions or c.cities or c.industries or c.size_ranges or c.keywords)
     return base or bool(kind == "people" and (p.titles or p.seniorities))
 
 
@@ -681,7 +681,8 @@ class Assistant:
     def parse(self, text: str, kind: Kind) -> ParsedQuery:
         cleaned = _LEAD_VERBS.sub("", text).strip() or text
         try:
-            parsed = parse_rules(cleaned, kind) if not self.llm_on else parse_query(cleaned, kind)
+            places = getattr(self.search, "find_places", None)
+            parsed = (parse_query if self.llm_on else parse_rules)(cleaned, kind, places)
         except Exception:
             parsed = parse_rules(cleaned, kind)
         return _drop_noise(parsed)

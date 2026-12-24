@@ -5,27 +5,42 @@ from __future__ import annotations
 from urllib.parse import urlencode
 
 from pepite.ai.rules import Kind, ParsedQuery
+from pepite.search import CompanyFilters
+
+
+def _places(c: CompanyFilters) -> list[tuple[str, str]]:
+    return [
+        *(("country", v) for v in c.countries),
+        *(("region", v) for v in c.regions),
+        *(("city", v) for v in c.cities),
+    ]
+
+
+def _keywords(c: CompanyFilters) -> list[tuple[str, str]]:
+    all_of = [("kwall", "1")] if c.keyword_mode == "all" else []
+    return [("keyword", v) for v in c.keywords] + all_of
 
 
 def to_query_params(parsed: ParsedQuery, kind: Kind = "companies") -> list[tuple[str, str]]:
     """/companies: country, size, industry, keyword (repeated).
+    Places are alternatives; kwall=1 when every keyword must match.
     /people: the same company params plus seniority (repeated) and title (comma-joined; the
     page splits on commas).
     """
     out: list[tuple[str, str]] = []
     if kind == "companies":
         c = parsed.company
-        out += [("country", v) for v in c.countries]
+        out += _places(c)
         out += [("size", v) for v in c.size_ranges]
         out += [("industry", v) for v in c.industries]
-        out += [("keyword", v) for v in c.keywords]
+        out += _keywords(c)
     else:
         p = parsed.people
         c = p.company
-        out += [("country", v) for v in c.countries]
+        out += _places(c)
         out += [("size", v) for v in c.size_ranges]
         out += [("industry", v) for v in c.industries]
-        out += [("keyword", v) for v in c.keywords]
+        out += _keywords(c)
         out += [("seniority", s.value) for s in p.seniorities]
         if p.titles:
             out.append(("title", ",".join(p.titles)))

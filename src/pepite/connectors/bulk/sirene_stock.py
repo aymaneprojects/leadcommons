@@ -19,7 +19,8 @@ Kept (documented rule):
   code, city and region; left empty when the establishment is not fully diffusible.
 
 Mapped: name (denomination, else usual name), legal name, NAF code -> ISIC Rev.4 section (NAF
-rev. 2 and NAF 2025 share NACE division numbers; older nomenclatures are left empty), workforce
+rev. 2 and NAF 2025 share NACE division numbers; older nomenclatures are left empty), INSEE's
+label of the exact NAF code (packs/naf.csv, both nomenclatures) -> industry_label, workforce
 band -> size_range, creation date -> founded_year, legal category -> legal_form (INSEE labels),
 registry FR-SIREN + company_number = siren + siren.
 """
@@ -46,6 +47,7 @@ from pepite.packs import bulk
 log = logging.getLogger(__name__)
 
 NAME = "sirene_stock"
+NAF_LABELS = Path(bulk.__file__).with_name("naf.csv")
 DATASET_API = "https://www.data.gouv.fr/api/1/datasets/5b7ffc618b4c4169d30727e0/"
 FALLBACK_BASE = "https://files.data.gouv.fr/insee-sirene/"
 FILES = {"ul": "StockUniteLegale_utf8", "etab": "StockEtablissement_utf8"}
@@ -339,9 +341,11 @@ def _write(con, options: BuildOptions, total: int, rejected: int, url: str | Non
     )
     section = f"CASE WHEN {nomenclature_ok} THEN lc_nace_section(u.naf) END"
     from_sql = (
-        "(SELECT u.*, s.* EXCLUDE (siren), "
+        "(SELECT u.*, s.* EXCLUDE (siren), n.label AS naf_label, "
         f"{section} AS section, {region_code} AS region_code, {keep} AS keep_unit "
-        "FROM sirene_ul u LEFT JOIN sirene_siege s ON s.siren = u.siren AND s.nic = u.nic_siege"
+        "FROM sirene_ul u LEFT JOIN sirene_siege s ON s.siren = u.siren AND s.nic = u.nic_siege "
+        f"LEFT JOIN read_csv({bulk.sql_str(str(NAF_LABELS))}, header = true, all_varchar = true) n "
+        "ON n.code = u.naf"
         ") AS j WHERE keep_unit"
     )
     exprs = {
@@ -351,7 +355,7 @@ def _write(con, options: BuildOptions, total: int, rejected: int, url: str | Non
         "region": _case("region_code", REGIONS),
         "city": f"CASE WHEN {ok} THEN lc_title(coalesce(commune, commune_abroad)) END",
         "industry": "section",
-        "industry_label": "lc_section_label(section)",
+        "industry_label": "coalesce(naf_label, lc_section_label(section))",
         "size_range": _case("tranche", TRANCHE_TO_SIZE),
         "founded_year": "lc_year(created)",
         "sources_json": bulk.sql_str(provenance_json(SOURCE, url)),

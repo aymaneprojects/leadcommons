@@ -809,3 +809,6 @@ html:not(.js) .score-sel { display: none; }
 @media (min-width: 1101px) and (max-width: 1400px) {
   .sbar .grow { min-width: 80px; }
 }
+
+/* Result count and "create a list" above the companies table */
+.listbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }

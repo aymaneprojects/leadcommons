@@ -33,6 +33,7 @@ def got(text: str, kind: str = "companies") -> dict[str, Any]:
         "sizes": p.company.size_ranges,
         "industries": p.company.industries,
         "keywords": p.company.keywords,
+        "cities": p.company.cities,
         "titles": p.people.titles,
         "seniorities": [s.value for s in p.people.seniorities],
     }
@@ -41,7 +42,7 @@ def got(text: str, kind: str = "companies") -> dict[str, Any]:
 def expect(**kw: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "countries": [], "sizes": [], "industries": [], "keywords": [], "titles": [],
-        "seniorities": [],
+        "seniorities": [], "cities": [],
     }  # fmt: skip
     base.update(kw)
     return base
@@ -61,9 +62,19 @@ CASES: list[tuple[str, str, dict[str, Any]]] = [
     ("companies from the United Kingdom", "companies", expect(countries=["GB"])),
     ("entreprises au Royaume-Uni", "companies", expect(countries=["GB"])),
     ("entreprises de Côte d'Ivoire", "companies", expect(countries=["CI"])),
-    # cities map to their country; the city is not kept as a keyword
-    ("boulangeries à Lyon", "companies", expect(countries=["FR"], keywords=["boulangeries"])),
-    ("software companies in Berlin", "companies", expect(countries=["DE"], industries=["J"])),
+    # a city replaces its country (places are alternatives), a trade brings its own keywords
+    (
+        "boulangeries à Lyon",
+        "companies",
+        expect(cities=["Lyon"], industries=["C", "G"], keywords=["boulang", "bakery"]),
+    ),
+    ("software companies in Berlin", "companies", expect(cities=["Berlin"], industries=["J"])),
+    ("logistique à Paris, France", "companies", expect(cities=["Paris"], industries=["H"])),
+    (
+        "banques à Londres et en Allemagne",
+        "companies",
+        expect(cities=["London"], countries=["DE"], industries=["K"]),
+    ),
     # sizes: words
     ("small startups", "companies", expect(sizes=SMALL)),
     ("TPE", "companies", expect(sizes=SMALL)),
@@ -84,12 +95,26 @@ CASES: list[tuple[str, str, dict[str, Any]]] = [
     # industries
     ("banks and insurance", "companies", expect(industries=["K"], keywords=[])),
     ("hôpitaux", "companies", expect(industries=["Q"])),
-    ("restaurants et hôtels", "companies", expect(industries=["I"])),
+    (
+        "restaurants et hôtels",
+        "companies",
+        expect(
+            industries=["I"],
+            keywords=["restaurant", "restauration traditionnelle", "hôtel", "hotel"],
+        ),
+    ),
     ("e-commerce", "companies", expect(industries=["G"])),
     ("BTP", "companies", expect(industries=["F"])),
     ("logistique et transport", "companies", expect(industries=["H"])),
     ("immobilier", "companies", expect(industries=["L"])),
-    ("law firms", "companies", expect(industries=["M"])),
+    (
+        "law firms",
+        "companies",
+        expect(
+            industries=["M"],
+            keywords=["avocat", "activités juridiques", "solicitors", "barristers"],
+        ),
+    ),
     ("IT services", "companies", expect(industries=["J"])),
     ("energy and software", "companies", expect(industries=["D", "J"])),
     # people
@@ -129,7 +154,7 @@ CASES: list[tuple[str, str, dict[str, Any]]] = [
     (
         "software engineers in Paris",
         "people",
-        expect(titles=["software engineer"], seniorities=["entry"], countries=["FR"]),
+        expect(titles=["software engineer"], seniorities=["entry"], cities=["Paris"]),
     ),
     (
         "DRH",
@@ -138,7 +163,7 @@ CASES: list[tuple[str, str, dict[str, Any]]] = [
     ),
     # conservative behaviour
     ("software companies", "companies", expect(industries=["J"])),
-    ("wine producers", "companies", expect(keywords=["wine", "producers"])),
+    ("wine producers", "companies", expect(keywords=["wine", "producer"])),
     ("", "companies", expect()),
 ]
 
@@ -156,9 +181,44 @@ def test_rules_table(text: str, kind: str, expected: dict[str, Any]) -> None:
     assert result == expected
 
 
+PLACES = {
+    "albi": ("city", ["Albi"], "FR"),
+    "aix en provence": ("city", ["Aix-en-Provence", "Aix En Provence"], "FR"),
+    "saint etienne": ("city", ["Saint-Etienne"], "FR"),
+    "nice": ("city", ["Nice"], "FR"),
+    "occitanie": ("region", ["Occitanie"], "FR"),
+    "bois": ("city", ["Bois"], "FR"),
+    "france": ("city", ["France"], "FR"),
+}
+
+
+@pytest.mark.parametrize(
+    "text,cities,regions",
+    [
+        ("plombiers à Albi", ["Albi"], []),
+        ("plombier albi", ["Albi"], []),
+        ("agences web à Aix-en-Provence, France", ["Aix-en-Provence", "Aix En Provence"], []),
+        ("restaurants à St Étienne", ["Saint-Etienne"], []),
+        ("agences immobilières à nice", ["Nice"], []),
+        ("PME du bâtiment en Occitanie", [], ["Occitanie"]),
+        ("meubles en bois", [], []),
+    ],
+)
+def test_places_of_the_installed_data(text: str, cities: list[str], regions: list[str]) -> None:
+    p = parse_query(text, places=lambda names: {n: PLACES[n] for n in names if n in PLACES})
+    assert (p.company.cities, p.company.regions, p.company.countries) == (cities, regions, [])
+    assert p.people.company == p.company
+
+
+def test_several_keywords_must_all_match_but_trade_words_are_alternatives() -> None:
+    assert to_url(parse_query("wine producers"))[0] == "keyword=wine&keyword=producer&kwall=1"
+    p = parse_query("restaurants italiens à Lyon")
+    assert p.unparsed == ["italiens"] and p.company.countries == [] and "kwall" not in to_url(p)[0]
+
+
 def test_companies_kind_does_not_invent_weak_roles() -> None:
     p = parse_query("engineers and consultants", "companies")
-    assert p.people.titles == [] and p.company.keywords == ["engineers", "consultants"]
+    assert p.people.titles == [] and p.company.keywords == ["engineer", "consultant"]
     q = parse_query("CEO of French banks", "companies")
     assert q.people.titles == ["CEO"] and q.company.countries == ["FR"]
     assert ignored_filters(q, "companies") == ["title", "seniority"]
@@ -178,7 +238,7 @@ def test_companies_kind_does_not_invent_weak_roles() -> None:
 )
 def test_no_false_countries(text: str) -> None:
     if text == "Paris Hilton":  # a major city name is accepted: documented limitation
-        assert parse_query(text).company.countries == ["FR"]
+        assert parse_query(text).company.cities == ["Paris"]
     else:
         assert parse_query(text).company.countries == []
 
@@ -311,6 +371,15 @@ def test_rules_win_on_conflict(llm_env: None, monkeypatch: pytest.MonkeyPatch) -
     assert p.company.size_ranges == ["1-10"]  # rules found none, so the LLM fills it
     assert p.engine == "llm"
     assert route.calls.last.request.headers["authorization"] == "Bearer sk-test"
+
+
+@respx.mock
+def test_llm_country_does_not_widen_a_city(llm_env: None) -> None:
+    respx.post(f"{URL}/chat/completions").mock(
+        return_value=chat('{"countries": ["FR"], "size_ranges": ["11-50"]}')
+    )
+    c = parse_query("banques à Lyon").company
+    assert (c.cities, c.countries, c.size_ranges) == (["Lyon"], [], ["11-50"])
 
 
 @respx.mock

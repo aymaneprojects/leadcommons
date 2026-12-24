@@ -7,19 +7,21 @@ None so the caller falls back to the rules result.
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
 import re
+from dataclasses import replace
 from typing import Any
 
 import httpx
 
 from pepite.ai import lexicon as lx
-from pepite.ai.rules import SENIORITY_LABELS, Kind, ParsedQuery, parse_rules
+from pepite.ai.rules import SENIORITY_LABELS, Kind, ParsedQuery, PlaceFinder, parse_rules
 from pepite.models import SIZE_RANGES, Seniority
 from pepite.packs.isic import SECTION_NAMES
-from pepite.search import CompanyFilters, PeopleFilters
+from pepite.search import PeopleFilters
 
 log = logging.getLogger(__name__)
 
@@ -126,7 +128,8 @@ def merge(rules: ParsedQuery, llm: dict[str, list[Any]]) -> ParsedQuery:
     used = False
     c, p = rules.company, rules.people
 
-    countries = c.countries or llm["countries"]
+    # Places are alternatives: a country next to a town would widen the search to all of it.
+    countries = c.countries or ([] if c.cities or c.regions else llm["countries"])
     sizes = c.size_ranges or llm["size_ranges"]
     industries = c.industries or llm["industries"]
     keywords = c.keywords or llm["keywords"]
@@ -154,21 +157,15 @@ def merge(rules: ParsedQuery, llm: dict[str, list[Any]]) -> ParsedQuery:
     if not used:
         return rules
 
-    company = CompanyFilters(
+    company = replace(
+        c,
         countries=list(countries),
         industries=list(industries),
         size_ranges=list(sizes),
         keywords=list(keywords),
     )
     people = PeopleFilters(
-        titles=list(titles),
-        seniorities=list(seniorities),
-        company=CompanyFilters(
-            countries=list(countries),
-            industries=list(industries),
-            size_ranges=list(sizes),
-            keywords=list(keywords),
-        ),
+        titles=list(titles), seniorities=list(seniorities), company=copy.deepcopy(company)
     )
     return ParsedQuery(
         company=company,
@@ -179,9 +176,11 @@ def merge(rules: ParsedQuery, llm: dict[str, list[Any]]) -> ParsedQuery:
     )
 
 
-def parse_query(text: str, kind: Kind = "companies") -> ParsedQuery:
+def parse_query(
+    text: str, kind: Kind = "companies", places: PlaceFinder | None = None
+) -> ParsedQuery:
     """Parse a plain-language request into search filters (rules, optionally boosted by an LLM)."""
-    rules = parse_rules(text, kind)
+    rules = parse_rules(text, kind, places)
     if llm_config() is None:
         return rules
     llm = call_llm(text)

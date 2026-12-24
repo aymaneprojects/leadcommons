@@ -37,6 +37,7 @@ def test_a_new_install_uses_the_new_names(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 def test_old_environment_variables_still_work(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PEPITE_MODE", "")  # so that the value adopted below is undone
     monkeypatch.delenv("PEPITE_MODE", raising=False)
     monkeypatch.setenv("LEADCOMMONS_MODE", "demo")
     importlib.reload(pepite)

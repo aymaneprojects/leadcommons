@@ -7,7 +7,7 @@
 <div class="page-head list-head">
   <div>
     <h1>{{ info.name }} <span class="chip">{{ "People" if info.kind == "people" else "Companies" }}</span></h1>
-    <p><span class="mono">{{ fmt_int(members|length) }}</span> record{{ "s" if members|length != 1 }} · created {{ fmt_date(info.created_at) }}</p>
+    <p><span class="mono">{{ fmt_int(members|length) }}</span> {{ "record" if members|length == 1 else "records" }} · created {{ fmt_date(info.created_at) }}</p>
   </div>
   <div class="actions">
     <a class="btn" href="/{{ info.kind }}">{{ icon("plus") }} {{ ('Add ' ~ info.kind)|tr }}</a>
@@ -44,7 +44,7 @@
       {% else %}
         <td><a class="co-name" href="/companies/{{ m.id }}">{{ m.name }}</a>{% if m.domain %}<span class="sub">{{ m.domain }}</span>{% endif %}</td>
         <td>{% if m.city %}{{ m.city }}, {% endif %}{{ country_name(m.country) }}</td>
-        <td>{{ m.industry_label or m.industry or "" }}</td>
+        <td>{{ (m.industry_label or m.industry or "")|tr }}</td>
         <td class="mono">{{ m.size_range or "" }}</td>
       {% endif %}
       <td><div class="cell-actions"><button class="btn sm ghost btn-danger" type="submit" form="rm-{{ m.id }}" aria-label="{{ ('Remove ' ~ (m.full_name if info.kind == 'people' else m.name) ~ ' from this list')|msg }}" title="Remove from list">{{ icon("trash-2", "sm") }}</button></div></td>

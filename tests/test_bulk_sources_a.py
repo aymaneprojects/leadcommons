@@ -458,9 +458,8 @@ def test_sirene_fields(sirene_rows: list[dict]) -> None:
     assert big["legal_form"] == "SA à conseil d'administration"
     assert big["id"] == make_id("co", "reg", "FR-SIREN:552120222")
     tech = by["123456782"]
-    assert tech["address"] == "5 B AVENUE DE LA REPUBLIQUE" and tech["industry_label"].startswith(
-        "Information"
-    )
+    assert tech["address"] == "5 B AVENUE DE LA REPUBLIQUE"
+    assert tech["industry_label"] == "Programmation informatique"
     assert by["666666668"]["region"] == "Corse" and by["666666668"]["size_range"] is None
     assert (
         by["777777776"]["address"] is None and by["777777776"]["city"] is None

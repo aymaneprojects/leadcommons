@@ -391,13 +391,13 @@ class AiParseBody(BaseModel):
 
 
 @router.post("/ai/parse")
-def ai_parse(body: AiParseBody) -> dict[str, Any]:
+def ai_parse(body: AiParseBody, search: Any = Depends(get_search)) -> dict[str, Any]:
     from pepite.ai import ignored_filters, parse_query, to_url
 
     text = body.text.strip()
     if not text:
         raise HTTPException(422, "Text must not be blank")
-    parsed = parse_query(text, body.kind)
+    parsed = parse_query(text, body.kind, getattr(search, "find_places", None))
     query, url = to_url(parsed, body.kind)
     return {
         "engine": parsed.engine,

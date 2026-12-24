@@ -16,6 +16,7 @@ from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse
 
@@ -23,6 +24,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.datastructures import QueryParams
 
 from pepite import __version__, engage, insights
 from pepite.ai.llm import llm_config
@@ -969,6 +971,7 @@ def companies(
         request,
         "companies.html",
         active="companies",
+        max_list=MAX_LIST,
         p=p,
         s=ui,
         items=res["items"],
@@ -1889,6 +1892,15 @@ COMPANY_HEADER = [
     "size_range",
     "lei",
     "wikidata_id",
+    "address",
+    "postal_code",
+    "region",
+    "phone",
+    "website",
+    "registry",
+    "company_number",
+    "legal_form",
+    "founded_year",
 ]
 
 
@@ -1921,10 +1933,12 @@ def people_rows(store: Any, ids: list[str]) -> list[list[Any]]:
     return rows
 
 
-def company_rows(search: Any, ids: list[str]) -> list[list[Any]]:
+def company_rows(search: Any, store: Any, ids: list[str]) -> list[list[Any]]:
     rows = []
+    found = search.get_companies(ids)
+    phones = phones_for(store, ids)
     for cid in ids:
-        c = search.get_company(cid)
+        c = found.get(cid)
         if c:
             rows.append(
                 [
@@ -1936,6 +1950,15 @@ def company_rows(search: Any, ids: list[str]) -> list[list[Any]]:
                     c.size_range,
                     c.registry_ids.get("lei"),
                     c.registry_ids.get("wikidata"),
+                    c.address,
+                    c.postal_code,
+                    c.region,
+                    c.phone or phones.get(cid),
+                    c.links.get("website"),
+                    c.registry,
+                    c.company_number,
+                    c.legal_form,
+                    c.founded_year,
                 ]
             )
     return rows
@@ -1944,7 +1967,7 @@ def company_rows(search: Any, ids: list[str]) -> list[list[Any]]:
 def export_rows(request: Request, kind: str, ids: list[str]) -> tuple[list[str], list[list[Any]]]:
     if kind == "people":
         return PEOPLE_HEADER, people_rows(request.app.state.store, ids)
-    return COMPANY_HEADER, company_rows(request.app.state.search, ids)
+    return COMPANY_HEADER, company_rows(request.app.state.search, request.app.state.store, ids)
 
 
 @router.get("/lists", response_class=HTMLResponse)
@@ -1963,10 +1986,7 @@ def add_records(
     Search settings on, look-ups start for what was added; returns how many were queued."""
     store, search = request.app.state.store, request.app.state.search
     if kind == "companies":
-        for cid in ids:
-            c = search.get_company(cid)
-            if c:
-                store.save_company(c)
+        store.save_companies(list(search.get_companies(ids).values()))
     store.add_to_list(list_id, ids)
     return auto_enrich(request, kind, ids) if auto else 0
 
@@ -2048,6 +2068,47 @@ async def lists_save_to(
     return done(request, msg, back)
 
 
+MAX_LIST = 1000  # companies put in a list in one go
+
+
+@router.post("/lists/from-search")
+async def lists_from_search(
+    request: Request, _: None = Depends(csrf), store: Any = Depends(get_store)
+) -> Response:
+    """A list with every company of the search on screen (the first MAX_LIST), ready to export."""
+    form = await form_values(request)
+    back = safe_next(form.get("next"), "/companies")
+    shown: Any = SimpleNamespace(app=request.app, query_params=QueryParams(urlparse(back).query))
+
+    def build() -> tuple[str, int, int]:
+        p = resolve_extras(shown, parse_company_params(shown), "companies")
+        p["per"] = SCAN_BATCH
+        items: list[Company] = []
+        for p["page"] in range(1, MAX_LIST // SCAN_BATCH + 1):
+            res = run_companies(request.app.state.search, store, p, facets=False)
+            items += res["items"]
+            if len(items) >= res["total"]:
+                break
+        items = [c for c in items if not (c.domain and store.is_suppressed(c.domain))]
+        if not items:
+            return "", 0, 0
+        what = [p["q"], *p["keyword"], *(i18n.tr(ISIC_SECTIONS.get(x, x)) for x in p["industry"])]
+        where = [*p["city"], *p["region"], *p["place"], *p["country"]]
+        name = " · ".join([next(filter(None, what), i18n.tr("Companies")), *where[:1]])
+        list_id = store.create_list(name[:120], "companies")
+        store.save_companies(items)
+        store.add_to_list(list_id, [c.id for c in items])
+        return list_id, len(items), res["total"]
+
+    list_id, n, total = await run_in_threadpool(build)
+    if not list_id:
+        return done(request, "No company to put in a list.", back, "error")
+    msg = f"List created with {n} companies."
+    if total > MAX_LIST:
+        msg = f"List created with the first {n} companies out of {total}."
+    return RedirectResponse(with_notice(f"/lists/{list_id}", msg), status_code=303)
+
+
 def list_or_404(store: Any, list_id: str) -> Any:
     return next((li for li in store.lists() if li.id == list_id), None)
 
@@ -2071,7 +2132,8 @@ def list_detail(
         emails = {x.id: store.best_email(x.id) for x in members}
         suppressed = {e.address for e in emails.values() if e and store.is_suppressed(e.address)}
     else:
-        members = [x for x in (search.get_company(i) for i in ids) if x]
+        found = search.get_companies(ids)
+        members = [found[i] for i in ids if i in found]
     return render(
         request,
         "list_detail.html",

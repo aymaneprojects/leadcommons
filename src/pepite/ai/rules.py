@@ -7,17 +7,23 @@ reported in ``unparsed`` instead of being guessed.
 
 from __future__ import annotations
 
+import copy
 import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Literal
 
 from pepite.ai import lexicon as lx
+from pepite.ai.trades import TRADES
 from pepite.enrich.titles import fold, has_role_keyword, map_seniority
 from pepite.models import SIZE_RANGES, Seniority
 from pepite.packs.isic import SECTION_NAMES
 from pepite.search import CompanyFilters, PeopleFilters
 
 Kind = Literal["companies", "people"]
+# Looks folded place names up in the installed data: name -> (kind, spellings, country), kind
+# being "city" or "region". DuckDBCompanySearch.find_places is one.
+PlaceFinder = Callable[[list[str]], dict[str, tuple[str, list[str], str]]]
 MAX_KEYWORDS = 6
 
 SENIORITY_LABELS: dict[Seniority, str] = {
@@ -180,6 +186,7 @@ def _build_index() -> dict[str, list[tuple[tuple[str, ...], str, str]]]:
         ("size", lx.SIZE_WORDS),
         ("country", lx.COUNTRY_WORDS),
         ("city", lx.CITY_WORDS),
+        ("trade", {phrase: phrase for phrase in TRADES}),  # before industry: more precise
         ("industry", lx.INDUSTRY_WORDS),
     )
     for kind, table in sources:
@@ -207,7 +214,11 @@ def _is_role_head(fold_tok: str) -> bool:
 @dataclass
 class _Found:
     countries: list[str] = field(default_factory=list)
-    cities: dict[str, str] = field(default_factory=dict)
+    cities: list[str] = field(default_factory=list)
+    regions: list[str] = field(default_factory=list)
+    trades: list[str] = field(default_factory=list)
+    place_countries: set[str] = field(default_factory=set)  # of the towns and regions
+    demonyms: dict[str, str] = field(default_factory=dict)  # country -> "italiens"
     sizes: list[str] = field(default_factory=list)
     industries: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -220,7 +231,57 @@ def _add(lst: list[str], value: str) -> bool:
     return True
 
 
-def _lexical_pass(toks: list[Tok], found: _Found, role_kind: Kind) -> None:
+def _add_places(found: _Found, kind: str, names: Iterable[str]) -> None:
+    out = found.cities if kind == "city" else found.regions
+    new = [n for n in names if _add(out, n)]
+    if new:
+        found.notes.append(f"{'City' if kind == 'city' else 'Region'}: {new[0]}")
+
+
+_PLACE_WORDS = frozenset("a au aux near around in en de d vers from".split())
+_MAX_PLACE_TOKENS = 6
+
+
+def _place_pass(toks: list[Tok], found: _Found, places: PlaceFinder) -> None:
+    """Towns and regions of the installed data ("à Albi", "en Occitanie", "Toulouse"). A name in
+    lower case counts only after "à", at the end, or as a region after "en"."""
+    spans: dict[tuple[int, int], str] = {}
+    for i, t in enumerate(toks):
+        if t.used:
+            continue
+        for n in range(1, _MAX_PLACE_TOKENS + 1):
+            window = toks[i : i + n]
+            if len(window) < n or any(w.used or not w.fold.isalnum() for w in window):
+                break
+            name = " ".join(w.fold for w in window)
+            name = re.sub(r"^st(e?) ", r"saint\1 ", name)
+            if name not in lx.COUNTRY_WORDS and name not in _NOT_PLACES:
+                spans[(i, n)] = name
+    known = places(sorted(set(spans.values()))) if spans else {}
+    for (i, n), name in sorted(spans.items(), key=lambda s: (s[0][0], -s[0][1])):
+        if name not in known or any(w.used for w in toks[i : i + n]):
+            continue
+        kind, spellings, country = known[name]
+        prep = toks[i - 1].fold if i else ""
+        capital = toks[i].orig[0].isupper() and (i > 0 or n == len(toks))
+        last = i > 0 and i + n == len(toks) and prep not in _PLACE_WORDS  # "plombier albi"
+        if not (
+            capital or last or prep in ("a", "in") or (kind == "region" and prep in _PLACE_WORDS)
+        ):
+            continue
+        for w in toks[i : i + n]:
+            w.used = True
+        _add_places(found, kind, spellings)
+        found.place_countries.add(country)
+
+
+# Words that are also the name of a small town but mean something else in a request.
+_NOT_PLACES = frozenset(
+    {*lx.INDUSTRY_WORDS, *TRADES, *lx.SIZE_WORDS, *lx.STOP_WORDS, "ligne", "gros", "domicile"}
+)
+
+
+def _lexical_pass(toks: list[Tok], found: _Found, role_kind: Kind, unparsed: list[str]) -> None:
     i = 0
     while i < len(toks):
         t = toks[i]
@@ -252,17 +313,23 @@ def _lexical_pass(toks: list[Tok], found: _Found, role_kind: Kind) -> None:
                 and _is_role_head(nxt)
             ):
                 continue  # "software engineers": the word belongs to the job title
+            if kind == "trade" and role_kind == "people" and n == 1 and _is_role_head(t.fold):
+                continue
             for w in window:
                 w.used = True
             said = " ".join(w.orig for w in window)
             if kind == "country":
+                before = toks[i - 1].fold if i else ""
+                if before not in _PLACE_WORDS and before not in _SPLITTERS and before != ",":
+                    found.demonyms[value] = said
                 if _add(found.countries, value):
                     found.notes.append(f"Country: {lx.COUNTRY_NAMES.get(value, value)}")
             elif kind == "city":
-                found.cities[said] = value
-                if _add(found.countries, value):
-                    name = lx.COUNTRY_NAMES.get(value, value)
-                    found.notes.append(f"Country: {name} (from city {said})")
+                _add_places(found, "city", lx.CITY_NAMES.get(" ".join(ph), (said.title(),)))
+                found.place_countries.add(value)
+            elif kind == "trade":
+                if _add(found.trades, value):
+                    found.notes.append(f"Activity: {said}")
             elif kind == "size":
                 new = [s for s in value.split(",") if s not in found.sizes]
                 found.sizes.extend(new)
@@ -281,6 +348,13 @@ def _lexical_pass(toks: list[Tok], found: _Found, role_kind: Kind) -> None:
                 found.notes.append(f"Industry: {SECTION_NAMES[sec]} ({sec})")
         if not matched:
             i += 1
+    # Places are alternatives: with the country kept, "hotels in Paris, France" would be France.
+    found.countries = [c for c in found.countries if c not in found.place_countries]
+    if found.cities or found.regions:  # "restaurants italiens à Lyon" are not in Italy
+        for code, said in found.demonyms.items():
+            if code in found.countries:
+                found.countries.remove(code)
+                unparsed.append(said)
 
 
 # ------------------------------------------------------------------------------ roles
@@ -432,6 +506,8 @@ def _leftovers(toks: list[Tok], keywords: list[str], unparsed: list[str]) -> Non
             unparsed.append(t.orig)
             continue
         word = t.orig.lower()
+        if len(word) > 4 and word.endswith("s") and not word.endswith("ss"):
+            word = word[:-1]  # keywords match inside words: "boulangerie" finds both forms
         if word not in keywords:
             keywords.append(word)
 
@@ -459,14 +535,18 @@ def _negation_pass(toks: list[Tok], unparsed: list[str]) -> None:
         i = j
 
 
-def parse_rules(text: str, kind: Kind = "companies") -> ParsedQuery:
+def parse_rules(
+    text: str, kind: Kind = "companies", places: PlaceFinder | None = None
+) -> ParsedQuery:
     rest, sizes, size_notes = _extract_sizes(text)
     toks = _tokenize(rest)
     found = _Found(sizes=list(sizes))
     found.notes.extend(size_notes)
     unparsed: list[str] = []
     _negation_pass(toks, unparsed)
-    _lexical_pass(toks, found, kind)
+    if places is not None:
+        _place_pass(toks, found, places)
+    _lexical_pass(toks, found, kind, unparsed)
 
     titles: list[str] = []
     seniorities: list[Seniority] = []
@@ -490,23 +570,32 @@ def parse_rules(text: str, kind: Kind = "companies") -> ParsedQuery:
         unparsed.extend(keywords[MAX_KEYWORDS:])
         keywords = keywords[:MAX_KEYWORDS]
 
+    said = list(keywords)
+    industries, mode = found.industries, "all" if len(keywords) > 1 else "any"
+    if found.trades:
+        # Keywords are either all required or alternatives: a trade needs its alternatives, so
+        # words next to it are reported, not guessed.
+        unparsed.extend(keywords)
+        said = []
+        trades = [TRADES[t] for t in found.trades]
+        keywords = list(dict.fromkeys(f for t in trades for f in t.fragments))
+        industries = list(dict.fromkeys(s for t in trades for s in t.sections))
+        mode = "any"
     company = CompanyFilters(
         countries=found.countries,
-        industries=found.industries,
+        regions=found.regions,
+        cities=found.cities,
+        industries=industries,
         size_ranges=[s for s in SIZE_RANGES if s in found.sizes],
         keywords=keywords,
+        keyword_mode=mode,
     )
     people = PeopleFilters(
         titles=titles,
         seniorities=seniorities,
-        company=CompanyFilters(
-            countries=list(found.countries),
-            industries=list(found.industries),
-            size_ranges=list(company.size_ranges),
-            keywords=list(keywords),
-        ),
+        company=copy.deepcopy(company),
     )
-    explanation = [*found.notes, *role_notes, *(f"Keyword: {k}" for k in keywords)]
+    explanation = [*found.notes, *role_notes, *(f"Keyword: {k}" for k in said)]
     return ParsedQuery(
         company=company, people=people, explanation=explanation, unparsed=unparsed, engine="rules"
     )

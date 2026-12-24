@@ -125,21 +125,25 @@ class Store:
 
     # companies saved locally (copies of pack rows the user acted on)
     def save_company(self, company: Company) -> None:
+        self.save_companies([company])
+
+    def save_companies(self, companies: list[Company]) -> None:
         with self._sessions.begin() as s:
-            row = s.get(CompanyRow, company.id)
-            if row is None:
-                row = CompanyRow(id=company.id, name=company.name)
-                s.add(row)
-            row.name = company.name
-            row.domain = company.domain
-            row.country = company.country
-            row.region = company.region
-            row.city = company.city
-            row.industry = company.industry
-            row.industry_label = company.industry_label
-            row.size_range = company.size_range
-            row.data = company_to_dict(company)
-            row.saved_at = utcnow()
+            for company in companies:
+                row = s.get(CompanyRow, company.id)
+                if row is None:
+                    row = CompanyRow(id=company.id, name=company.name)
+                    s.add(row)
+                row.name = company.name
+                row.domain = company.domain
+                row.country = company.country
+                row.region = company.region
+                row.city = company.city
+                row.industry = company.industry
+                row.industry_label = company.industry_label
+                row.size_range = company.size_range
+                row.data = company_to_dict(company)
+                row.saved_at = utcnow()
 
     def get_company(self, company_id: str) -> Company | None:
         with self._sessions() as s:

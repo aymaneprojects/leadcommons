@@ -116,6 +116,9 @@ class FakeSearch:
     def get_company(self, company_id: str) -> Company | None:
         return next((c for c in self.companies if c.id == company_id), None)
 
+    def get_companies(self, company_ids: list[str]) -> dict[str, Company]:
+        return {c.id: c for c in self.companies if c.id in company_ids}
+
     def facet_counts(self, facet: str, filters: CompanyFilters, limit: int = 10) -> dict[str, int]:
         counts: dict[str, int] = {}
         for c in self.companies:
@@ -148,6 +151,10 @@ class FakeStore:
 
     def save_company(self, company: Company) -> None:
         self.companies[company.id] = company
+
+    def save_companies(self, companies: list[Company]) -> None:
+        for company in companies:
+            self.save_company(company)
 
     def saved_company_ids(self) -> set[str]:
         return set(self.companies)
