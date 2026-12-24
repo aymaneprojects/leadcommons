@@ -22,6 +22,9 @@ dans `.claude/agent-memory/<nom>/`.
 | karim | Responsable opérations et livraisons |
 | lea | Responsable croissance et clients |
 
+Cap fixé par le fondateur : un produit assez bon pour être vendu, mais gratuit. Ni prix, ni offre
+payante, ni version limitée ; le succès se mesure en utilisateurs.
+
 Règles communes :
 
 - Rien d'inventé : ni client, ni témoignage, ni chiffre. Ce qui n'est pas mesuré ne s'écrit pas.
