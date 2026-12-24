@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pepite"
-version = "0.2.0"
+version = "0.3.0"
 description = "Free, open-source, local-first prospecting: find companies, people and verified emails from public data."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -36,6 +36,7 @@ dev = ["pyarrow>=17", "pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.7", "respx>=
 
 [project.scripts]
 pepite = "pepite.cli:app"
+leadcommons = "pepite.cli:app" # the old name: v0.1.0 servers that pull the new image call it
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pepite"]
