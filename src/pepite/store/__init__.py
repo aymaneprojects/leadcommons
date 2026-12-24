@@ -87,6 +87,8 @@ def _normalise_target(email_or_domain: str) -> tuple[str, str]:
     value = email_or_domain.strip().lower()
     if value.startswith("@"):
         value = value[1:]
+    if "@" not in value:  # people paste "https://www.example.com/contact": keep the bare domain
+        value = value.split("://")[-1].split("/")[0].split(":")[0].removeprefix("www.")
     if not value:
         raise ValueError("empty suppression value")
     return value, ("email" if "@" in value else "domain")

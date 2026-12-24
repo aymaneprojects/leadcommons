@@ -62,6 +62,12 @@ def normalize_domain(value: str | None) -> str | None:
     return host
 
 
+def csv_cell(value: Any) -> str:
+    """Text a spreadsheet will not run as a formula. Phone numbers ("+33 1 ...") stay as is."""
+    s = "" if value is None else str(value)
+    return "'" + s if re.match(r"[=@\t\r]|[+-](?![\d\s().-]*$)", s) else s
+
+
 def _decode(raw: bytes) -> str:
     try:
         return raw.decode("utf-8-sig")
@@ -183,6 +189,8 @@ def _process_row(
     if not domain:
         return "no domain"
     out["company_domain_resolved"] = domain
+    if store.is_suppressed(domain):  # opted out: not even its website is read
+        return "; ".join(x for x in (note, "suppressed") if x)
 
     cache_key = (domain, name.lower())
     if cache_key not in results_cache:
@@ -208,8 +216,8 @@ def _write_atomic(path: Path, fields: list[str], rows: list[dict[str, Any]]) -> 
     try:
         with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as fh:
             writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
-            writer.writeheader()
-            writer.writerows(rows)
+            writer.writerow({f: csv_cell(f) for f in fields})
+            writer.writerows({k: csv_cell(v) for k, v in r.items()} for r in rows)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)

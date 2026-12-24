@@ -269,7 +269,9 @@ async def settings_packs_countries_post(
 
 
 @router.post("/settings/data-packs/download")
-def settings_packs_download(request: Request, jobs: Any = Depends(get_jobs)) -> Response:
+def settings_packs_download(
+    request: Request, _: None = Depends(csrf), jobs: Any = Depends(get_jobs)
+) -> Response:
     """Start a background download of the newest published data (the installed countries,
     or the user's own country on a first download); search switches when done."""
     if not getattr(request.app.state.settings, "enrichment_enabled", True):
