@@ -7,7 +7,7 @@
 {% set by_key = {} %}
 {% for s in secs %}{% if by_key.update({s[0]: s}) %}{% endif %}{% endfor %}
 {% set placed = [] %}
-<aside class="sidebar settings-side" aria-label="Settings menu">
+<aside class="sidebar settings-side" id="sidebar" aria-label="Settings menu">
   <div class="side-top set-top">
     <a class="set-back" href="/">{{ tic("arrow-left") }}<span>Back</span></a>
     <button class="collapse-btn" type="button" data-collapse aria-label="Collapse sidebar" data-tip="Collapse">{{ tic("chevrons-left") }}</button>

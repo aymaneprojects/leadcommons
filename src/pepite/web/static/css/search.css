@@ -165,7 +165,7 @@
 .range-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--muted); }
 .range-row input { width: 100%; }
 .fgroup input[type=number] { min-width: 0; }
-.fpanel-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+.fpanel-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--surface); }
 .fpanel-foot .btn { min-height: 32px; }
 .fpanel-foot .btn .cnt { margin-left: 4px; }
 .fpanel-foot .off { opacity: .45; cursor: default; }

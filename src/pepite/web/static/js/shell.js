@@ -300,7 +300,7 @@
     if (!sp) return;
     sp.hidden = !on;
     spBtn.setAttribute("aria-expanded", String(on));
-    if (on) place(sp, spBtn);
+    if (on) { place(sp, spBtn); sp.scrollIntoView({ block: "nearest" }); }
   }
   var hBtn = $("[data-help-toggle]"), hMenu = $("#help-menu");
   function hOpen(on) { if (hMenu) { hMenu.hidden = !on; hBtn.setAttribute("aria-expanded", String(on)); } }
