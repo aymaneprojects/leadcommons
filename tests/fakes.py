@@ -83,6 +83,7 @@ class FakeSearch:
             (f.countries, c.country),
             ([r.lower() for r in f.regions], (c.region or "").lower()),
             ([x.lower() for x in f.cities], (c.city or "").lower()),
+            (f.postal_codes, (c.postal_code or "")[:2]),
         )
         if any(vals for vals, _ in places) and not any(have in vals for vals, have in places):
             return False

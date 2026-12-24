@@ -293,7 +293,7 @@ montre montrer veux voudrais besoin entreprises entreprise societe societes boit
 organisation organisations personnes gens contacts salaries salarie employes employe
 collaborateurs between zwischen a ainsi aussi tres plus moins entre
 client clients customers potentiel potentiels generer genere generez generate creer moi mais but
-near around autour pres proche
+departement departements near around autour pres proche
 el los las una unos unas y o en con sin por para de del empresas empresa personas busco buscar
 der die das ein eine und oder in im mit ohne fur von zu bei unternehmen firmen leute suche
 suchen

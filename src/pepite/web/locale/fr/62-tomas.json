@@ -1,4 +1,7 @@
 {
  "Not used in this search: {0}.": "Non pris en compte dans cette recherche : {0}.",
- "Page not found": "Page introuvable"
+ "Page not found": "Page introuvable",
+ "City, department, postal code, region or country": "Ville, département, code postal, région ou pays",
+ "French department": "Département",
+ "Postal code": "Code postal"
 }

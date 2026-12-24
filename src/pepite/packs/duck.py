@@ -19,6 +19,7 @@ Counts and filter-panel counts are cached per search object: a new pack means a 
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import threading
@@ -34,6 +35,7 @@ import duckdb
 from pepite.models import SIZE_RANGES, Company, Provenance
 from pepite.packs import index as ix
 from pepite.packs.domains import normalize_domain
+from pepite.places_fr import DISTRICT_SQL, city_of
 from pepite.search import KEYWORD_FIELDS, PACK_COLUMNS, CompanyFilters, Page
 
 log = logging.getLogger(__name__)
@@ -256,9 +258,28 @@ class DuckDBCompanySearch:
 
     # -- query building (all user input is bound as parameters) --------------------------
 
-    @staticmethod
+    @functools.cached_property
+    def _districts(self) -> dict[str, list[str]]:
+        """ "paris" -> "paris 12", "paris 8e arrondissement"...: spellings found in the data."""
+        out: dict[str, list[str]] = {}
+        for s in self._sources:
+            for (v,) in self._query(
+                f"SELECT DISTINCT value_lc FROM {s.alias}.places "
+                f"WHERE kind = 'city' AND {DISTRICT_SQL}",
+                [],
+            ):
+                out.setdefault(city_of(v), []).append(v)
+        return out
+
+    def _cities(self, names: list[str]) -> list[str]:
+        """Lower case, with the districts of Paris, Lyon and Marseille."""
+        out = [c.strip().lower() for c in names]
+        for city in {"paris", "lyon", "marseille"} & set(out):
+            out += self._districts.get(city, [])
+        return list(dict.fromkeys(out))
+
     def _where(
-        f: CompanyFilters, skip: str | None = None, part: str = "all"
+        self, f: CompanyFilters, skip: str | None = None, part: str = "all"
     ) -> tuple[list[str], list[Any]]:
         """Conditions over the source tables (and, when cube_ok, the cubes). Domains are left to
         the caller: indexed sources answer them from their key table. part: "core" for the
@@ -304,7 +325,11 @@ class DuckDBCompanySearch:
             if f.regions:
                 places.append(is_in("lower(region)", [r.strip().lower() for r in f.regions]))
             if f.cities:
-                places.append(is_in("lower(city)", [c.strip().lower() for c in f.cities]))
+                places.append(is_in("lower(city)", self._cities(f.cities)))
+            if f.postal_codes:
+                params += f.postal_codes
+                starts = " OR ".join(["starts_with(postal_code, ?)"] * len(f.postal_codes))
+                places.append(f"(country = 'FR' AND ({starts}))")
             if places:
                 conds.append("(" + " OR ".join(places) + ")")
             if f.exclude_countries:
@@ -314,7 +339,7 @@ class DuckDBCompanySearch:
                 xs = [r.strip().lower() for r in f.exclude_regions]
                 conds.append("NOT " + is_in("coalesce(lower(region), '')", xs))
             if f.exclude_cities:
-                xs = [c.strip().lower() for c in f.exclude_cities]
+                xs = self._cities(f.exclude_cities)
                 conds.append("NOT " + is_in("coalesce(lower(city), '')", xs))
         if skip != "industry":
             if f.industries:
@@ -339,7 +364,7 @@ class DuckDBCompanySearch:
             return False
         regions = skip == "region"
         if skip not in _PLACE_GROUP:
-            if f.cities or f.exclude_cities:
+            if f.cities or f.exclude_cities or f.postal_codes:
                 return False
             regions = regions or bool(f.regions or f.exclude_regions)
         return not regions or all(s.cube_regions for s in sources)
@@ -349,7 +374,7 @@ class DuckDBCompanySearch:
         out = []
         places = skip not in _PLACE_GROUP
         want = {c.strip().upper() for c in f.countries} if places else set()
-        only_countries = places and want and not f.regions and not f.cities
+        only_countries = places and want and not (f.regions or f.cities or f.postal_codes)
         drop = {c.strip().upper() for c in f.exclude_countries} if places else set()
         for s in self._sources:
             if s.countries is not None:
@@ -463,9 +488,9 @@ class DuckDBCompanySearch:
         and the count and the filter-panel counts are read from that small table."""
         return bool(self._where(f, part="core")[0] or f.domains)
 
-    def _mini(self, f: CompanyFilters, with_city: bool) -> str | None:
+    def _mini(self, f: CompanyFilters, extra: str) -> str | None:
         conds, params = self._where(f, part="core")
-        key = (tuple(conds), tuple(params), tuple(self._domains(f)), with_city)
+        key = (tuple(conds), tuple(params), tuple(self._domains(f)), extra)
         with self._lock:
             name = self._minis.get(key)
             if name is not None:
@@ -476,7 +501,7 @@ class DuckDBCompanySearch:
         plan = self._plan(f, part="core")
         if not plan:
             return None
-        cols = "country, region, industry, size_range" + (", city" if with_city else "")
+        cols = f"country, region, industry, size_range{extra}"
         union = " UNION ALL ".join(f"SELECT {cols} FROM {s.table}{w}" for s, w, _ in plan)
         cur = self._con.cursor()
         try:
@@ -503,8 +528,9 @@ class DuckDBCompanySearch:
     def _from_mini(self, f: CompanyFilters, col: str | None, limit: int = 0) -> Any:
         """The count (col None) or the counts per value of col, from the mini cube; None when
         the mini cube vanished meanwhile (the caller then scans)."""
-        with_city = bool(f.cities or f.exclude_cities) or col == "city"
-        name = self._mini(f, with_city)
+        extra = ", city" if f.cities or f.exclude_cities or col == "city" else ""
+        extra += ", postal_code" if f.postal_codes else ""
+        name = self._mini(f, extra)
         if name is None:
             return 0 if col is None else []
         conds, params = self._where(f, skip=col, part="rest")

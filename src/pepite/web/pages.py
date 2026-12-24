@@ -2094,7 +2094,8 @@ async def lists_from_search(
         sections = (i18n.tr(ISIC_SECTIONS.get(x, x)) for x in p["industry"])
         what = [p["q"], *said, *p["keyword"], *sections]
         countries = (i18n.tr(COUNTRIES.get(x, x)) for x in p["country"])
-        where = [*p["city"], *p["region"], *p["place"], *countries]
+        postal = map(sf.postal_label, p["postal"])
+        where = [*p["city"], *postal, *p["region"], *p["place"], *countries]
         name = " · ".join([next(filter(None, what), i18n.tr("Companies")), *where[:1]])
         list_id = store.create_list(name[:120], "companies")
         store.save_companies(items)

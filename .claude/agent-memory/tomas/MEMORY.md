@@ -6,5 +6,8 @@
 - Les exports CSV commencent par un BOM et utilisent `;` en français : décoder en `utf-8-sig` dans les tests.
 - La base française du 05/12/2026 n'a que des libellés de section : « restaurants » n'y trouve que les noms
   (75 à Lyon). Normal tant que le pack n'est pas reconstruit avec `packs/naf.csv`.
-- Non gérés : départements, codes postaux ; presque aucune entreprise française n'a de domaine, donc
+- Départements, codes postaux et arrondissements : `places_fr.py`, paramètre `postal` (préfixe, 2A/2B → 20).
+  « Paris 11e » devient 75011. Les nombres seuls (« 50 plombiers », « CAC 40 ») n'en sont pas.
+- Vitesse : comparer ancien et nouveau code plusieurs fois, la machine varie du simple au double.
+- Non gérés : exclure un département ; presque aucune entreprise française n'a de domaine, donc
   « ne plus contacter » leur est refusé.

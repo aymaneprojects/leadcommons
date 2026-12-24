@@ -7,10 +7,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from starlette.datastructures import QueryParams
 
 from pepite.packs import SAMPLE_PACK_DIR, DuckDBCompanySearch
 from pepite.packs.builder import write_parquet
 from pepite.search import PACK_COLUMNS, CompanyFilters
+from pepite.web import search_filters as sf
 
 
 def row(i, name, **kw) -> dict:
@@ -281,3 +283,44 @@ def test_saved_companies_stay_reachable_when_the_pack_lacks_them(tmp_path: Path)
     resp = TestClient(app).get("/companies/co_gone0000000001")
     assert resp.status_code == 200 and "Gone GmbH" in resp.text
     assert DuckDBCompanySearch(SAMPLE_PACK_DIR).get_company("co_gone0000000001") is None
+
+
+PLACES = {
+    "Paris": "75001",
+    "PARIS 12": "75012",
+    "Lyon": None,
+    "Lyon 3eme": "69003",
+    "Marseille 8e Arrondissement": "13008",
+    "Marseille-En-Beauvaisis": "60690",
+    "Toulouse": "31000",
+}
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("city=Paris", {"Paris", "PARIS 12"}),
+        ("city=paris&keyword=co", {"Paris", "PARIS 12"}),
+        ("city=Lyon", {"Lyon", "Lyon 3eme"}),
+        ("city=PARIS+12", {"PARIS 12"}),
+        ("place=Marseille", {"Marseille 8e Arrondissement"}),
+        ("xcity=Lyon&country=FR", {c for c in PLACES if "Lyon" not in c}),
+        ("postal=31&city=Lyon", {"Toulouse", "Lyon", "Lyon 3eme"}),
+        ("postal=13&keyword=co", {"Marseille 8e Arrondissement"}),
+        ("postal=69003", {"Lyon 3eme"}),
+    ],
+)
+def test_districts_and_postal_codes(tmp_path: Path, query: str, expected: set[str]) -> None:
+    """The pack query and company_matches agree; a US 31000 is not in Haute-Garonne."""
+    rows = [
+        row(n, f"Co {n}", country="FR", city=city, postal_code=code)
+        for n, (city, code) in enumerate(PLACES.items())
+    ]
+    rows.append(row(99, "Co 99", country="US", city="Elsewhere", postal_code="31000"))
+    write_parquet(tmp_path / "p.parquet", rows, {"built_at": "x", "sources": "wikidata"})
+    search = DuckDBCompanySearch(tmp_path)
+    p = sf.parse_common(QueryParams(query))
+    res = search.search_companies(sf.build_company_filters(p, []))
+    assert {c.city for c in res.items} == expected and res.total == len(expected)
+    everyone = search.search_companies(CompanyFilters()).items
+    assert {c.city for c in everyone if sf.company_matches(c, p)} == expected

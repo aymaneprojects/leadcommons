@@ -212,7 +212,6 @@ PLACES = {
         ("agences immobilières à nice", ["Nice"], []),
         ("PME du bâtiment en Occitanie", [], ["Occitanie"]),
         ("meubles en bois", [], []),
-        ("restaurants à Paris 11e", ["Paris"], []),
         ("électriciens à Albi (59)", ["Albi"], []),
         ("menuisiers au mans", ["Le Mans"], []),
         ("fleuristes en IDF", [], ["Île-de-France"]),
@@ -225,6 +224,36 @@ def test_places_of_the_installed_data(text: str, cities: list[str], regions: lis
     assert p.people.company == p.company
 
 
+@pytest.mark.parametrize(
+    "text,postal,cities",
+    [
+        ("plombiers en Haute-Garonne", ["31"], []),
+        ("restaurants dans le 31, 32 et 81", ["31", "32", "81"], []),
+        ("boulangeries 75 et 92", ["75", "92"], []),
+        ("restaurants dans le 2A, France", ["20"], []),
+        ("hôtels dans le 974", ["974"], []),
+        ("garages dans le Pas-de-Calais", ["62"], []),
+        ("restaurants 31000 Toulouse", ["31000"], []),
+        ("restaurants à Paris 11e arrondissement", ["75011"], []),
+        ("restaurants à Lyon et dans l'Ain", ["01"], ["Lyon"]),
+        ("électriciens à Albi (81)", [], ["Albi"]),
+        ("garages dans le nord de Lyon", [], ["Lyon"]),
+        ("50 plombiers à Lyon", [], ["Lyon"]),
+        ("vente en lot", [], []),
+        ("hotels in New York 10001", [], ["New York"]),
+        ("entreprises du CAC 40", [], []),
+        ("liste de 10000 entreprises", [], []),
+    ],
+)
+def test_french_departments_and_postal_codes(
+    text: str, postal: list[str], cities: list[str]
+) -> None:
+    p = parse_query(text, places=lambda names: {n: PLACES[n] for n in names if n in PLACES})
+    c = p.company
+    assert (c.postal_codes, c.cities, c.countries, c.size_ranges) == (postal, cities, [], [])
+    assert [v for k, v in to_query_params(p) if k == "postal"] == postal
+
+
 def test_requests_as_people_type_them() -> None:
     assert parse_query("plonbiers").company == parse_query("plombiers").company
     assert parse_query("restorants").company.industries == ["I"]
@@ -232,7 +261,6 @@ def test_requests_as_people_type_them() -> None:
     assert (p.cities, p.keywords) == (["Lyon"], [])
     # the number narrows "PME", it does not add to it
     assert parse_query("PME de plus de 50 salariés").company.size_ranges == ["51-200", "201-500"]
-    assert parse_query("garages dans le Pas-de-Calais").unparsed == ["Pas-de-Calais"]
     p = parse_query("restaurants pas à Paris")
     assert p.company.cities == [] and p.unparsed == ["pas à Paris"]
 
