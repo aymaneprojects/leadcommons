@@ -177,7 +177,9 @@
     refreshSelection(); applyFilterVisibility();
   });
   function applyFilterVisibility() {
-    var ws = $(".ws"); if (ws && store("lc-filters-hidden") === "1") ws.classList.add("filters-hidden");
+    var ws = $(".ws"), saved = store("lc-filters-hidden");
+    // on a narrow screen the filters stack above the results: closed until asked for
+    if (ws && (saved === "1" || (narrow.matches && saved !== "0"))) ws.classList.add("filters-hidden");
   }
 
   /* ---- command palette ---- */

@@ -3,7 +3,7 @@
    primary action on the right, a row of tabs with counts, a toolbar, then the list or an
    empty state. */
 
-.pl-page { display: grid; gap: 14px; align-content: start; }
+.pl-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
 .pl-page .grow, .pl-tabs .grow, .pl-toolbar .grow { flex: 1; }
 .nowrap { white-space: nowrap; }
 
@@ -161,7 +161,7 @@ dialog.pl-dlg.wide { width: min(680px, 94vw); }
 .pl-pick.picked .pl-pick-box input[type=text] { border-color: var(--orange); }
 
 /* ---------- deal drawer and page ---------- */
-.pl-drawer { display: grid; align-content: start; }
+.pl-drawer { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .pl-crumb { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .pl-crumb .sep { display: inline-flex; }
 .pl-crumb .cur { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
@@ -176,13 +176,13 @@ dialog.pl-dlg.wide { width: min(680px, 94vw); }
 .pl-stagebtn { padding: 5px 11px; border: 1px solid var(--line); background: var(--raised); color: var(--muted); border-radius: 999px; font: 500 12px var(--font-ui); cursor: pointer; }
 .pl-stagebtn:hover { color: var(--text); border-color: #4a4640; }
 .pl-stagebtn.on { background: var(--orange); border-color: var(--orange); color: var(--on-orange); font-weight: 600; }
-.pl-drawer-body { padding: 16px 18px 40px; display: grid; gap: 14px; }
+.pl-drawer-body { padding: 16px 18px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .pl-sec { padding: 14px 16px; }
 .pl-sec + .pl-sec { margin-top: 0; }
 .pl-sec h3 { font-size: 14px; margin-bottom: 10px; }
 .pl-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .pl-sec-head h3 { margin: 0; }
-.pl-fields { display: grid; gap: 12px; }
+.pl-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .pl-fields .field label { font-size: 12px; color: var(--muted); }
 .pl-fields input, .pl-fields select, .pl-fields textarea { background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 10px; font: inherit; min-height: 34px; width: 100%; }
 .pl-fields textarea { resize: vertical; }

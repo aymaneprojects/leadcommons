@@ -444,22 +444,28 @@ html.assist-open .help-fab { right: calc(min(520px, 100vw) + 16px); }
   .set-pop { position: static; box-shadow: none; min-width: 0; max-width: none; }
   .nav-link, .nav-group-btn, .set-group-btn, .menu-item { min-height: 44px; }
   .nav-phone, .side-top .collapse-btn { width: 44px; height: 44px; justify-content: center; }
-  .btn, .btn.sm { min-height: 40px; }
+  .btn, .btn.sm { min-height: 40px; white-space: normal; }
+  .sbar .btn, .selbar .btn, .fpanel-foot .btn, .vtab, .pgsel, .score-sel, .pl-stagebtn, .pl-fields select, .pl-stage-select, .cx-tabs a, .menu .searchbox input { min-height: 40px; }
   .btn.icon-only { min-width: 40px; }
   .avatar { width: 40px; height: 40px; }
   .app { min-height: calc(100vh - 72px); }
+  .app.assistant-full ~ .help-fab { display: none; } /* the message box is pinned there */
   .help-fab { position: relative; right: auto; bottom: auto; width: max-content; height: 72px; margin: 0 auto; padding-top: 12px; z-index: 15; }
   .help-menu { bottom: 68px; right: 50%; transform: translateX(50%); }
 }
 @media (max-width: 640px) {
-  .banner { flex-wrap: wrap; }
-  .banner .t { flex-basis: 60%; }
+  .banner, .eg-tip-accent, .eh-actions { flex-wrap: wrap; }
+  .banner .t, .eg-tip-accent > div { flex-basis: 60%; }
+  .eg-tabrow { flex-wrap: wrap; }
+  .eg-tabrow .eg-tabs { flex: 1 1 100%; flex-wrap: nowrap; }
   .topbar .brand-name, .topbar .btn-label, .topsearch .kbd { display: none; }
   .assistant-btn { padding: 6px; min-width: 40px; }
   html.js .topsearch { flex: none; margin: 0 0 0 auto; }
   html.js .topsearch input[type=search] { width: 40px; min-height: 40px; padding: 0; border-color: transparent; background: transparent; }
   html.js .topsearch input::placeholder { color: transparent; }
   html.js .topsearch .icon { left: 12px; color: var(--text); }
-  .jobs-btn { padding: 6px 10px; }
+  .jobs-btn { padding: 6px 10px; min-width: 40px; }
+  .jobs-btn:not(:has(.pulse)) .stat span:last-child { display: none; } /* idle: the dot is enough */
   html:not(.js) .notif { display: none; }
 }
+@media (max-width: 380px) { .top-brand { display: none; } }

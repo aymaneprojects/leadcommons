@@ -2,7 +2,7 @@
 {% block title %}API reference · Pépite{% endblock %}
 {% block content %}
 <style>
-  .apiref { display: grid; grid-template-columns: 220px 1fr; gap: 24px; align-items: start; }
+  .apiref { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
   .apiref nav { position: sticky; top: calc(var(--top-h) + 14px); max-height: calc(100vh - var(--top-h) - 30px); overflow-y: auto; font-size: 13px; }
   .apiref nav a { display: block; padding: 3px 8px; color: var(--muted); text-decoration: none; border-radius: var(--radius-sm); }
   .apiref nav a:hover { color: var(--text); background: var(--raised); }
@@ -13,15 +13,15 @@
   .op > summary::-webkit-details-marker { display: none; }
   .op .m { font: 600 11px var(--font-mono); padding: 2px 6px; border-radius: 4px; min-width: 52px; text-align: center; background: var(--raised); color: var(--text); }
   .op .m.GET { color: var(--ok); } .op .m.POST { color: var(--orange-text); } .op .m.DELETE { color: var(--red); } .op .m.PATCH, .op .m.PUT { color: var(--amber); }
-  .op code.p { font: 13px var(--font-mono); }
+  .op code.p { font: 13px var(--font-mono); overflow-wrap: anywhere; }
   .op .s { color: var(--muted); margin-left: auto; font-size: 13px; text-align: right; }
-  .op .body { padding: 0 12px 12px; border-top: 1px solid var(--line); }
+  .op .body { overflow-x: auto; padding: 0 12px 12px; border-top: 1px solid var(--line); }
   .op table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
   .op th, .op td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .op th { color: var(--muted); font-weight: 500; }
   .op pre { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 10px; overflow-x: auto; font: 12px var(--font-mono); margin: 10px 0 0; }
   .req { color: var(--orange-text); font-size: 11px; margin-left: 4px; }
-  @media (max-width: 800px) { .apiref { grid-template-columns: 1fr; } .apiref nav { position: static; max-height: none; } .op .s { display: none; } }
+  @media (max-width: 800px) { .apiref { grid-template-columns: minmax(0, 1fr); } .apiref nav { position: static; max-height: none; } .op .s { display: none; } }
 </style>
 <div class="page-head">
   <div>
