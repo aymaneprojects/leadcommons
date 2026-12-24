@@ -12,7 +12,7 @@ const base = process.argv[2] || "http://127.0.0.1:8201";
 const out = path.join(__dirname, "../../src/pepite/web/static/img");
 // name, page, viewport, part of the page kept [x, y, right, bottom], width of the file
 const SHOTS = [
-  ["search", () => "/companies?country=FR&industry=J&size=51-200", [1440, 760], [0, 0, 1440, 760], 2000],
+  ["search", () => "/companies?city=Marseille&industry=I&keyword=restaurant&keyword=restauration+traditionnelle&size=11-50", [1440, 760], [0, 0, 1440, 760], 2000],
   ["people", () => "/people?country=FR&country=NO", [1440, 640], [382, 177, 1218, 576], 1600],
   ["sequence", (id) => `/sequences/${id}`, [1130, 900], [86, 232, 1112, 700], 1600],
 ];
