@@ -672,15 +672,22 @@ def _link_country_stats(con) -> tuple[dict, dict, dict]:
 
 
 DEMO_ROWS = int(os.environ.get("PEPITE_DEMO_ROWS", "250000"))
+DEMO_CITY_MIN = 25_000  # companies a city needs to get its trades in the demo
+DEMO_PER_TRADE = 30  # companies per big city and activity label
 
 
 def _write_demo(out_dir: Path, results: list, now: datetime) -> dict | None:
     """A small all-countries file for the public demo and for app versions before schema 3.
 
     Old apps take the first companies-*.parquet of the newest release (the name sorts first);
-    the hosted demo has a size limit. Companies with a website come first, then larger ones.
+    the hosted demo has a size limit. First up to DEMO_PER_TRADE companies per big city and
+    activity people ask for by name (ai/trades.py), known size first: registers have almost no
+    website, so "restaurants in Marseille" would find nothing. Then companies with a website and
+    larger ones, countries taking turns. Ties go by id, a hash, so no letter is favoured.
     """
     import duckdb
+
+    from pepite.ai.trades import TRADES
 
     name = f"companies-0-demo-{now:%Y%m%d}.parquet"
     path = out_dir / name
@@ -693,15 +700,36 @@ def _write_demo(out_dir: Path, results: list, now: datetime) -> dict | None:
     }
     kv_sql = ", ".join(f"{k}: {lit(v)}" for k, v in kv.items())
     files = ", ".join(lit(str(out_dir / c.file)) for c in results)
-    con = duckdb.connect()
+    packs = f"read_parquet([{files}], union_by_name=true)"
+    fragments = sorted({x.lower() for t in TRADES.values() for x in t.fragments})
+    asked = " OR ".join(f"contains(lower(industry_label), {lit(x)})" for x in fragments)
+    con = duckdb.connect(config={"temp_directory": str(out_dir / ".demo-tmp")})
     try:
+        con.execute(f"""
+            CREATE TABLE picked AS
+            SELECT id FROM {packs}
+            WHERE (country, city) IN (
+                SELECT (country, city) FROM {packs} WHERE city IS NOT NULL
+                GROUP BY country, city HAVING count(*) >= {DEMO_CITY_MIN}
+              ) AND industry_label IN (
+                SELECT industry_label FROM (SELECT DISTINCT industry_label FROM {packs})
+                WHERE {asked}
+              )
+            QUALIFY row_number() OVER (
+                PARTITION BY country, city, industry_label ORDER BY size_range IS NULL, id
+            ) <= {DEMO_PER_TRADE}""")
+        con.execute(f"""
+            INSERT INTO picked
+            SELECT id FROM (
+                SELECT id, domain IS NULL AS no_site, row_number() OVER (
+                    PARTITION BY country ORDER BY domain IS NULL, employees DESC NULLS LAST, id
+                ) AS turn
+                FROM {packs} WHERE id NOT IN (SELECT id FROM picked)
+            ) ORDER BY no_site, turn, id
+            LIMIT greatest(0, {DEMO_ROWS} - (SELECT count(*) FROM picked))""")
         con.execute(
             f"""COPY (
-                SELECT * FROM (
-                    SELECT * FROM read_parquet([{files}], union_by_name=true)
-                    ORDER BY (domain IS NULL), (employees IS NULL), employees DESC, name, id
-                    LIMIT {DEMO_ROWS}
-                ) ORDER BY name, id
+                SELECT * FROM {packs} WHERE id IN (SELECT id FROM picked) ORDER BY name, id
             ) TO {lit(str(path))} (FORMAT PARQUET, COMPRESSION ZSTD, KV_METADATA {{{kv_sql}}})"""
         )
         rows = int(
@@ -709,6 +737,7 @@ def _write_demo(out_dir: Path, results: list, now: datetime) -> dict | None:
         )
     finally:
         con.close()
+        shutil.rmtree(out_dir / ".demo-tmp", ignore_errors=True)
     log.info("merge: demo file %s, %d rows", name, rows)
     return {"file": name, "rows": rows, "bytes": path.stat().st_size, "sha256": _file_sha256(path)}
 
