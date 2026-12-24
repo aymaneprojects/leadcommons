@@ -279,6 +279,7 @@ td.cell-actions { display: table-cell; }
 @media (max-width: 1100px) { .pl-wrap { overflow-x: auto; } }
 .pl-outcome .pl-grid2 { align-items: end; }
 .pl-dlg-body > form { justify-self: start; }
+@media (max-width: 640px) { .pl-dlg-body > form { justify-self: stretch; } }
 
 /* search.css gives every table.data cell a fixed height, 190px max width and hidden overflow */
 table.data.pl-table td { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; height: auto; padding: 10px 12px; vertical-align: middle; }

@@ -111,6 +111,16 @@
     else if (e.key === "Escape") { closeDrawer(); }
   });
 
+  /* ---- a dropdown that would leave the screen slides back inside ---- */
+  doc.addEventListener("toggle", function (e) {
+    var m = e.target.matches("details.dd[open]") && $(".menu", e.target);
+    if (!m) return;
+    m.style.translate = "";
+    var r = m.getBoundingClientRect(), w = root.clientWidth;
+    var dx = r.left < 8 ? 8 - r.left : Math.min(0, w - 8 - r.right);
+    if (dx) m.style.translate = dx + "px";
+  }, true);
+
   /* ---- jobs dropdown ---- */
   function toggleJobs() {
     var m = $("#jobs-menu"); if (!m) return;

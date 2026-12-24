@@ -37,3 +37,15 @@ def test_sidebar_footer_cannot_outgrow_the_sidebar() -> None:
     assert foot and "minmax(0, 1fr)" in foot.group(1)
     links = re.search(r"^\.nav-link \{([^}]*)\}", SHELL, re.M)
     assert links and "white-space: normal" in links.group(1)
+
+
+def test_filters_start_closed_on_narrow_screens_and_dropdowns_stay_on_screen() -> None:
+    js = (STATIC_DIR / "js" / "app.js").read_text()
+    assert 'saved === "1" || (narrow.matches && saved !== "0")' in js
+    assert 'addEventListener("toggle"' in js
+
+
+def test_scroll_boxes_contain_their_absolute_children() -> None:
+    # a .sr-only label inside a scrolled table otherwise widens the whole page
+    app_css = (STATIC_DIR / "css" / "app.css").read_text()
+    assert ".table-wrap { position: relative;" in app_css

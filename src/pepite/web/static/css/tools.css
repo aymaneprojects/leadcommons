@@ -89,6 +89,8 @@ html.embed-doc body { overflow-x: hidden; }
 .switch.on { background: var(--orange-tint); border-color: var(--orange); }
 .switch.on i { transform: translateX(16px); background: var(--orange); }
 .wf-table td { vertical-align: top; }
+.wf-table td.cell-actions { max-width: none; overflow: visible; }
+.wf-table .cell-actions form { display: inline-block; margin: 0; }
 .wf-table .chips { max-width: 380px; }
 .wf-form .wf-name { flex: 1; min-width: 260px; max-width: 560px; }
 .wf-name input { width: 100%; font: 600 20px var(--font-head); background: transparent; border-color: transparent; padding: 6px 8px; }

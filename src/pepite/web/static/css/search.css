@@ -165,7 +165,7 @@
 .range-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; color: var(--muted); }
 .range-row input { width: 100%; }
 .fgroup input[type=number] { min-width: 0; }
-.fpanel-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--surface); }
+.fpanel-foot { position: sticky; bottom: 0; margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--surface); }
 .fpanel-foot .btn { min-height: 32px; }
 .fpanel-foot .btn .cnt { margin-left: 4px; }
 .fpanel-foot .off { opacity: .45; cursor: default; }
@@ -328,7 +328,7 @@ html:not(.js) .tabs { display: none; }
 
 .pe-page { max-width: 1180px; }
 .pp-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
-.pp-id { min-width: 0; flex: 1; }
+.pp-id { min-width: 0; flex: 1 1 min(320px, 60%); }
 .pp-id h1 { font-size: 24px; }
 .pp-id p { margin: 2px 0 0; }
 .pp-actions { display: flex; gap: 8px; align-items: center; position: relative; z-index: 3; }
@@ -384,7 +384,7 @@ html:not(.js) .company-card .nojs-h { display: block; margin: 12px 0 6px; }
   .sbar { flex-wrap: wrap; }
   .tb-main { flex-basis: 100%; }
   dialog.allf { height: 94vh; }
-  .allf-body { grid-auto-flow: row; grid-auto-columns: auto; }
+  .allf-body { display: block; }
   .allf-col { border-right: 0; border-bottom: 1px solid var(--line); min-height: 0; }
   .allf-bar { flex-wrap: wrap; }
 }

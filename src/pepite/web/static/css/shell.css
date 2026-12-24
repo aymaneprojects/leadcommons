@@ -441,6 +441,14 @@ html.assist-open .help-fab { right: calc(min(520px, 100vw) + 16px); }
   .sidebar:not(.settings-side) { overflow-y: auto; }
   .sidebar:not(.settings-side) > nav { flex: none; overflow: visible; }
   .side-foot { margin-top: auto; }
+  #jobs-menu { position: fixed; right: 8px; top: calc(var(--top-h) + 4px); }
+  #drawer:has(.cx) { width: 100vw; }
+  #drawer:has(.cx) .drawer-scrim { display: none; }
+  .sbar .grow { flex-basis: 100%; max-width: none; }
+  /* results scroll sideways: only the name stays pinned, the row actions come last */
+  table.data th.addcol, table.data td.ract { position: static; }
+  table.data th[data-col="name"], table.data td[data-col="name"] { min-width: 180px; max-width: 200px; }
+  .help-menu .kbd, .pal-foot { display: none; }
   .set-pop { position: static; box-shadow: none; min-width: 0; max-width: none; }
   .nav-link, .nav-group-btn, .set-group-btn, .menu-item { min-height: 44px; }
   .nav-phone, .side-top .collapse-btn { width: 44px; height: 44px; justify-content: center; }
@@ -454,10 +462,8 @@ html.assist-open .help-fab { right: calc(min(520px, 100vw) + 16px); }
   .help-menu { bottom: 68px; right: 50%; transform: translateX(50%); }
 }
 @media (max-width: 640px) {
-  .banner, .eg-tip-accent, .eh-actions { flex-wrap: wrap; }
-  .banner .t, .eg-tip-accent > div { flex-basis: 60%; }
-  .eg-tabrow { flex-wrap: wrap; }
-  .eg-tabrow .eg-tabs { flex: 1 1 100%; flex-wrap: nowrap; }
+  .banner, .eh-actions { flex-wrap: wrap; }
+  .banner .t { flex-basis: 60%; }
   .topbar .brand-name, .topbar .btn-label, .topsearch .kbd { display: none; }
   .assistant-btn { padding: 6px; min-width: 40px; }
   html.js .topsearch { flex: none; margin: 0 0 0 auto; }
