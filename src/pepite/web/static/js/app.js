@@ -51,13 +51,6 @@
     if (t.closest("[data-palette-open]")) { openPalette(); }
   });
 
-  function applyGroups() {
-    $$("[data-group]").forEach(function (g) {
-      var v = store("lc-group-" + g.getAttribute("data-group"));
-      if (v === "0") g.setAttribute("aria-expanded", "false");
-    });
-  }
-
   /* ---- navigation drawer (narrow screens; without JS the links use :target) ---- */
   var narrow = window.matchMedia("(max-width: 820px)"), root = doc.documentElement;
   function navOpen(on) {
@@ -83,6 +76,7 @@
   }
   narrow.addEventListener("change", onWidth);
   window.addEventListener("pageshow", onWidth);
+  doc.addEventListener("lc:page", function () { navOpen(false); });
   onWidth();
 
   /* ---- toasts ---- */
@@ -279,5 +273,5 @@
   }
 
   doc.documentElement.classList.add("js");
-  applyGroups(); applyFilterVisibility(); refreshSelection();
+  applyFilterVisibility(); refreshSelection();
 })();

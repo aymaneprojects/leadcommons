@@ -1,0 +1,60 @@
+/* Page changes and waiting states. Loaded last. Anything that says "wait" starts after 300 ms, so a
+   fast answer never flashes a loader. Behaviour: js/feedback.js. */
+
+#main:focus { outline: none; } /* focused by script after a page change, never by Tab */
+
+/* ---------- a press shows at once ---------- */
+.btn:active:not([disabled], [aria-disabled="true"]) { filter: brightness(1.18); }
+.nav-link.going, .nav-phone.going { background: var(--orange-tint); color: var(--orange-text); }
+.nav-link.going .icon, .nav-phone.going .icon { color: var(--orange-text); }
+html.leaving:has(.going) .nav-link[aria-current="page"]:not(.going) { background: none; color: inherit; }
+
+/* ---------- thin bar on top ---------- */
+html.loading::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: 2px; z-index: 200; background: var(--orange); transform-origin: 0 0;
+  animation: fb-bar 10s cubic-bezier(.05, .7, .1, 1) .3s both;
+}
+@keyframes fb-bar { from { transform: scaleX(0); } to { transform: scaleX(.95); } }
+@keyframes fb-in { from { opacity: 0; } }
+@keyframes fb-out { to { opacity: 0; } }
+@keyframes fb-pulse { 50% { opacity: .55; } }
+
+/* ---------- skeleton of the next page (not while a form is being sent: its dialog stays in view) ---------- */
+html.leaving:not(:has([data-sending])) .content { position: relative; overflow: hidden; }
+html.leaving:not(:has([data-sending])) .content > * { animation: fb-out .15s .3s both; }
+html.leaving:not(:has([data-sending])) .content::after {
+  content: ""; position: absolute; inset: 24px 28px 0; max-height: 100vh; border-radius: var(--radius); pointer-events: none;
+  background:
+    linear-gradient(var(--line) 0 0) 0 0 / 240px 28px no-repeat,
+    linear-gradient(var(--raised) 0 0) 0 44px / 60% 14px no-repeat,
+    repeating-linear-gradient(var(--raised) 0 48px, transparent 48px 58px) 0 86px / 100% 100% no-repeat;
+  animation: fb-in .15s .3s both, fb-pulse 1.4s .6s infinite;
+}
+
+/* ---------- results being replaced: the rows turn into bars ---------- */
+#workspace[aria-busy="true"] table.data tbody td { animation: fb-cell 0s .3s both; }
+#workspace[aria-busy="true"] table.data tbody td > * { animation: fb-out 0s .3s both; }
+#workspace[aria-busy="true"] .sf-landing { animation: fb-dim .15s .3s both; }
+@keyframes fb-cell { to { color: transparent; background: linear-gradient(var(--raised) 0 0) 12px center / 60% 12px no-repeat var(--surface); } }
+@keyframes fb-dim { to { opacity: .4; } }
+
+/* ---------- busy buttons: same size, label replaced by a ring ---------- */
+.btn[aria-busy="true"] { position: relative; cursor: progress; animation: fb-label 0s .3s both; }
+.btn[aria-busy="true"]::before {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--text); border-right-color: transparent; animation: fb-in 0s .3s both, fb-spin .8s linear infinite;
+}
+.btn.primary[aria-busy="true"]::before { border-color: var(--on-orange); border-right-color: transparent; }
+@keyframes fb-label { to { color: transparent; } }
+@keyframes fb-spin { to { transform: rotate(1turn); } }
+
+/* still says "wait", without movement */
+@media (prefers-reduced-motion: reduce) {
+  html.loading::before { animation: fb-in 0s .3s both; }
+  html.leaving:not(:has([data-sending])) .content > * { animation: fb-out 0s .3s both !important; }
+  html.leaving:not(:has([data-sending])) .content::after { animation: fb-in 0s .3s both; }
+  .btn[aria-busy="true"] { animation: fb-label 0s .3s both !important; }
+  .btn[aria-busy="true"]::before { animation: fb-in 0s .3s both; }
+  #workspace[aria-busy="true"] table.data tbody td { animation: fb-cell 0s .3s both !important; }
+  #workspace[aria-busy="true"] table.data tbody td > * { animation: fb-out 0s .3s both !important; }
+}

@@ -81,6 +81,8 @@
     </div>
   </aside>
   {% endblock %}
+  {# before the first paint: closed groups and scroll position, so the menu does not move between pages #}
+  <script>(function(){var s=document.getElementById("sidebar");if(!s)return;try{s.querySelectorAll("[data-group]").forEach(function(g){if(localStorage.getItem("lc-group-"+g.getAttribute("data-group"))==="0")g.setAttribute("aria-expanded","false");});(s.querySelector("nav")||s).scrollTop=sessionStorage.getItem("lc-side")||0;}catch(e){}})();</script>
   <a class="nav-scrim" href="#main" data-nav-close aria-label="Close menu"></a>
 
   <div class="main-col">
@@ -134,7 +136,7 @@
         </details>
       </div>
     </header>
-    <main id="main" class="content">
+    <main id="main" class="content" tabindex="-1">
       {% if request.app.state.settings.mode == "demo" %}
       <div class="demo-banner" role="note">
         <b>Public demo.</b> Search the open company data freely. Finding people and emails, the Assistant's website reading, webhooks and scheduled workflows are turned off here,
@@ -236,13 +238,14 @@
     <span><span class="kbd">↵</span> Select</span>
   </div>
 </dialog>
-{% block dialogs %}{% endblock %}
-<script src="/static/vendor/htmx.min.js"></script>
-<script src="/static/js/app.js"></script>
-<script src="/static/js/search.js"></script>
-<script src="/static/js/shell.js"></script>
-<script src="/static/js/engage.js"></script>
-<script src="/static/js/pipeline.js"></script>
-<script src="/static/js/tools.js"></script>
+<div id="page-dialogs">{% block dialogs %}{% endblock %}</div>
+<script src="{{ asset('vendor/htmx.min.js') }}"></script>
+<script src="{{ asset('js/app.js') }}"></script>
+<script src="{{ asset('js/search.js') }}"></script>
+<script src="{{ asset('js/shell.js') }}"></script>
+<script src="{{ asset('js/engage.js') }}"></script>
+<script src="{{ asset('js/pipeline.js') }}"></script>
+<script src="{{ asset('js/tools.js') }}"></script>
+<script src="{{ asset('js/feedback.js') }}"></script>
 </body>
 </html>
