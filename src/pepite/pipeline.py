@@ -33,8 +33,15 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "first_name": ("first_name", "firstname", "first name", "prénom", "prenom", "given_name"),
     "last_name": ("last_name", "lastname", "last name", "nom", "surname", "family_name"),
     "full_name": ("full_name", "fullname", "full name", "name", "nom complet", "nom_complet"),
-    "company_domain": ("company_domain", "domain", "website", "site", "url", "site web"),
-    "company_name": ("company_name", "company", "entreprise", "société", "societe"),
+    "company_domain": ("company_domain", "domain", "domaine", "website", "site", "url", "site web"),
+    "company_name": (
+        "company_name",
+        "company",
+        "entreprise",
+        "société",
+        "societe",
+        "raison sociale",
+    ),
 }
 
 ProgressCb = Callable[[int, int], None]

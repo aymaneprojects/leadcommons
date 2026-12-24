@@ -44,6 +44,13 @@ def run(tmp_path: Path, content: str | bytes, *, store=None, search=None, progre
     return res, rows
 
 
+def test_reads_the_french_headers_of_our_own_exports() -> None:
+    from pepite.pipeline import _map_columns
+
+    got = _map_columns(["raison sociale", "domaine", "ville", "site web"])
+    assert got == {"company_name": "raison sociale", "company_domain": "domaine"}
+
+
 def test_basic_with_aliases_and_extra_columns(tmp_path: Path, calls) -> None:
     content = "Prénom,Nom,Site,Notes perso\nClaire,Martin,https://www.Example.com/about,vip\n"
     res, rows = run(tmp_path, content)
