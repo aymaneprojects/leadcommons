@@ -2,7 +2,6 @@
  "company matches": "entreprise correspond",
  "companies match": "entreprises correspondent",
  "Create a list with all of them": "Créer une liste avec toutes",
- "Create a list with the first": "Créer une liste avec les",
  "Companies": "Entreprises",
  "No company to put in a list.": "Aucune entreprise à mettre dans une liste.",
  "List created with {0} companies.": "Liste créée avec {0} entreprises.",
@@ -27,5 +26,6 @@
  "Education": "Enseignement",
  "Human health and social work activities": "Santé et action sociale",
  "Arts, entertainment and recreation": "Arts, spectacles et loisirs",
- "Other service activities": "Autres services"
+ "Other service activities": "Autres services",
+ "Create a list with the first {0}": "Créer une liste avec les {0} premières"
 }

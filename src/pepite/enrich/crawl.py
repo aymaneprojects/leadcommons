@@ -26,6 +26,7 @@ from selectolax.lexbor import LexborHTMLParser
 from pepite.connectors.base import USER_AGENT
 from pepite.enrich.names import fold
 from pepite.models import Person
+from pepite.net import public_only
 
 CRAWL_DELAY = 1.0  # seconds between two requests to the same site
 TIMEOUT = 10.0
@@ -197,7 +198,7 @@ class _Fetcher:
         self, domain: str, client: httpx.Client, delay: float, sleep: Callable[[float], None]
     ) -> None:
         self.domain = domain
-        self.client = client
+        self.client = public_only(client)
         self.delay = delay
         self.sleep = sleep
         self.page_requests = 0

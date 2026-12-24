@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import html
+import ipaddress
 import os
 import secrets
 import threading
@@ -19,7 +20,13 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+)
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -151,6 +158,15 @@ def _render_login(
         return HTMLResponse(body, status_code=status)
 
 
+def _local_name(host: str) -> bool:
+    """An IP address, or a name only a private network can resolve ("localhost", "nas.local")."""
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return "." not in host or host.endswith((".localhost", ".local", ".lan", ".internal"))
+
+
 def install_auth(app: Any, settings: Any) -> None:
     """Add SessionMiddleware (settings.secret_key), the auth guard, and /login + /logout routes."""
     limiter = _RateLimiter()
@@ -179,6 +195,23 @@ def install_auth(app: Any, settings: Any) -> None:
                 return RedirectResponse(f"/login?next={quote(target, safe='')}", status_code=303)
 
         app.add_middleware(AuthGuard)  # added first: SessionMiddleware must wrap it
+
+    @app.middleware("http")
+    async def browser_guard(request: Request, call_next: Any) -> Response:
+        # Without a login, a website whose name is made to point here could read everything.
+        if (
+            settings.mode == "local"
+            and not required
+            and not _local_name(request.url.hostname or "")
+        ):
+            return PlainTextResponse(
+                "Without a password, Pépite only answers on localhost, a local name or an IP "
+                "address. To use this name, set PEPITE_PASSWORD_HASH (pepite hash-password).",
+                status_code=403,
+            )
+        response = await call_next(request)
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        return response
 
     secure = os.environ.get("PEPITE_COOKIE_SECURE", "").lower() in {"1", "true"}
     app.add_middleware(

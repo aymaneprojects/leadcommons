@@ -85,7 +85,7 @@ Settings are environment variables. In the desktop app, the defaults are what yo
 | `PEPITE_HOME` | where data lives (database, packs, mailbox key) | `~/.pepite`, or an existing `~/.leadcommons` |
 | `PEPITE_DATA_DIR` | folder with `*.parquet` packs | `$PEPITE_HOME/packs` |
 | `PEPITE_DATABASE_URL` | SQLAlchemy URL (Postgres in server mode) | SQLite file `pepite.db` in the home folder |
-| `PEPITE_MODE` | `local` (one user, no login), `server` (login required) or `demo` (public showcase: nothing crawls or sends) | `local`; `demo` on Vercel |
+| `PEPITE_MODE` | `local` (one user, no login; only answers on localhost, a local name or an IP address until a password is set), `server` (login required) or `demo` (public showcase: nothing crawls or sends) | `local`; `demo` on Vercel |
 | `PEPITE_PASSWORD_HASH` | login hash (`pepite hash-password`) | none |
 | `PEPITE_PASSWORD` | plain login password (prefer the hash) | none |
 | `PEPITE_SECRET_KEY` | session signing key | random per start |

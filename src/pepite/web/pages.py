@@ -30,6 +30,7 @@ from pepite import __version__, engage, insights
 from pepite.ai.llm import llm_config
 from pepite.connectors.people import source_label
 from pepite.models import SIZE_RANGES, Company, EmailStatus, Person, Seniority, utcnow
+from pepite.pipeline import csv_cell
 from pepite.search import CompanyFilters, PeopleFilters
 from pepite.store.personas import clean_filters, personas_for
 from pepite.web import i18n, results
@@ -89,7 +90,8 @@ templates.env.globals.update(
     seniority_label=_seniority_label,
     status_label=_status_label,
     country_name=lambda c: COUNTRIES.get(c or "", c or ""),
-    fmt_int=lambda n: f"{int(n or 0):,}",
+    # French groups digits with a narrow no-break space: 2 154
+    fmt_int=lambda n: f"{int(n or 0):,}".replace(",", "\u202f" if i18n.current() == "fr" else ","),
 )
 
 
@@ -1854,11 +1856,6 @@ async def bulk_ai_prompt(
 
 
 # ---------------------------------------------------------------- lists + CSV
-
-
-def csv_cell(value: Any) -> str:
-    s = "" if value is None else str(value)
-    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
 
 
 def csv_response(rows: list[list[Any]], header: list[str], filename: str) -> Response:

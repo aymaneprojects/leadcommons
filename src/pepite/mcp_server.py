@@ -18,6 +18,7 @@ from mcp_types import ToolAnnotations
 
 from pepite import __version__
 from pepite.models import Company, EmailStatus, Person, Seniority
+from pepite.pipeline import csv_cell
 from pepite.search import CompanyFilters, PeopleFilters
 
 INSTRUCTIONS = """\
@@ -163,11 +164,6 @@ def _clean_domain(domain: str) -> str:
     for prefix in ("https://", "http://"):
         d = d.removeprefix(prefix)
     return d.split("/")[0].removeprefix("www.")
-
-
-def _csv_cell(value: Any) -> str:
-    s = "" if value is None else str(value)
-    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
 
 
 def _friendly(fn: Callable[..., Any]) -> Callable[..., Any]:
@@ -436,7 +432,7 @@ def build_server(settings: Any = None, search: Any = None, store: Any = None) ->
                 status = "suppressed" if best and em is None else (em["status"] if em else "")
                 w.writerow(
                     [
-                        _csv_cell(v)
+                        csv_cell(v)
                         for v in (
                             p.full_name,
                             p.title,
@@ -466,7 +462,7 @@ def build_server(settings: Any = None, search: Any = None, store: Any = None) ->
                 if c:
                     w.writerow(
                         [
-                            _csv_cell(v)
+                            csv_cell(v)
                             for v in (
                                 c.name,
                                 c.domain,
