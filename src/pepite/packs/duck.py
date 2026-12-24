@@ -613,6 +613,15 @@ class DuckDBCompanySearch:
             return rows[offset : offset + limit]
         return self._top_rows(f, offset, limit)
 
+    @staticmethod
+    def _top_sql(s: _Source, where: str, limit: str) -> str:
+        if s.keys and where:
+            # find the rows first, then read their columns: a filter with many cities otherwise
+            # reads every column of every candidate
+            where = f" WHERE rk IN (SELECT rk FROM {s.table}{where} ORDER BY rk {limit})"
+            return f"SELECT {_COLS} FROM {s.table}{where} ORDER BY rk"
+        return f"SELECT {_COLS} FROM {s.table}{where} ORDER BY {s.order} {limit}"
+
     def _top_rows(self, f: CompanyFilters, offset: int, limit: int) -> list[tuple]:
         plan = self._plan(f)
         if not plan:
@@ -620,14 +629,9 @@ class DuckDBCompanySearch:
         if len(plan) == 1:
             s, where, params = plan[0]
             return self._query(
-                f"SELECT {_COLS} FROM {s.table}{where} ORDER BY {s.order} LIMIT ? OFFSET ?",
-                [*params, limit, offset],
+                self._top_sql(s, where, "LIMIT ? OFFSET ?"), [*params, limit, offset]
             )
-        k = offset + limit
-        parts = [
-            f"(SELECT {_COLS} FROM {s.table}{where} ORDER BY {s.order} LIMIT {k})"
-            for s, where, _ in plan
-        ]
+        parts = [f"({self._top_sql(s, where, f'LIMIT {offset + limit}')})" for s, where, _ in plan]
         params = [p for _, _, ps in plan for p in ps]
         return self._query(
             f"SELECT {_COLS} FROM ({' UNION ALL '.join(parts)}) ORDER BY {_ORDER} LIMIT ? OFFSET ?",
