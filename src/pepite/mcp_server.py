@@ -459,7 +459,7 @@ def build_server(settings: Any = None, search: Any = None, store: Any = None) ->
             )
             for cid in ids:
                 c = be.search.get_company(cid)
-                if c:
+                if c and not be.suppressed(c.domain):
                     w.writerow(
                         [
                             csv_cell(v)

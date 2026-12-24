@@ -573,6 +573,7 @@ def test_no_webhooks_in_demo(tmp_path: Path) -> None:
 
 
 def test_check_url() -> None:
+    assert webhooks.check_url("http://[::1") is not None
     assert webhooks.check_url("https://example.com/x") is None
     assert webhooks.check_url("http://localhost:5678/hook") is None
     for bad in ("", "ftp://x.test", "javascript:alert(1)", "example.com", "http://"):

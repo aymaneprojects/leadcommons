@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlparse
+from urllib.parse import parse_qsl, quote, urlencode, urlparse
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -28,6 +28,7 @@ from starlette.datastructures import QueryParams
 
 from pepite import __version__, engage, insights
 from pepite.ai.llm import llm_config
+from pepite.ai.trades import TRADES
 from pepite.connectors.people import source_label
 from pepite.models import SIZE_RANGES, Company, EmailStatus, Person, Seniority, utcnow
 from pepite.pipeline import csv_cell
@@ -656,7 +657,7 @@ def run_companies(
         return out
     saved_items = [
         c
-        for c in search.get_companies(sorted(saved_ids)[:SCAN_CAP]).values()
+        for c in (store.saved_companies() if saved_ids else [])
         if company_matches(c, p)
         and (post is None or post(c))
         and (restricted is None or (c.domain or "") in restricted)
@@ -1858,14 +1859,16 @@ async def bulk_ai_prompt(
 
 def csv_response(rows: list[list[Any]], header: list[str], filename: str) -> Response:
     buf = io.StringIO()
-    w = csv.writer(buf)
+    # Excel opens a double-clicked file with the separator of its own language, and reads
+    # accents right only when the file starts with a byte order mark.
+    w = csv.writer(buf, delimiter=";" if i18n.current() == "fr" else ",")
     w.writerow(header)
     for r in rows:
         w.writerow([csv_cell(c) for c in r])
     return Response(
-        buf.getvalue(),
+        buf.getvalue().encode("utf-8-sig"),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f"attachment; filename*=utf-8''{quote(filename)}"},
     )
 
 
@@ -1934,7 +1937,7 @@ def company_rows(search: Any, store: Any, ids: list[str]) -> list[list[Any]]:
     phones = phones_for(store, ids)
     for cid in ids:
         c = found.get(cid)
-        if c:
+        if c and not (c.domain and store.is_suppressed(c.domain)):
             rows.append(
                 [
                     c.name,
@@ -2087,8 +2090,11 @@ async def lists_from_search(
         items = [c for c in items if not (c.domain and store.is_suppressed(c.domain))]
         if not items:
             return "", 0, 0
-        what = [p["q"], *p["keyword"], *(i18n.tr(ISIC_SECTIONS.get(x, x)) for x in p["industry"])]
-        where = [*p["city"], *p["region"], *p["place"], *p["country"]]
+        said = [t for t, x in TRADES.items() if list(x.fragments) == p["keyword"]]  # "plombier"
+        sections = (i18n.tr(ISIC_SECTIONS.get(x, x)) for x in p["industry"])
+        what = [p["q"], *said, *p["keyword"], *sections]
+        countries = (i18n.tr(COUNTRIES.get(x, x)) for x in p["country"])
+        where = [*p["city"], *p["region"], *p["place"], *countries]
         name = " · ".join([next(filter(None, what), i18n.tr("Companies")), *where[:1]])
         list_id = store.create_list(name[:120], "companies")
         store.save_companies(items)
@@ -2173,7 +2179,7 @@ def list_export(list_id: str, request: Request, store: Any = Depends(get_store))
         return not_found(request, "List")
     header, rows = export_rows(request, info.kind, store.list_members(list_id))
     set_state(request.app.state.settings, exported=True)
-    slug = "".join(ch if ch.isalnum() else "-" for ch in info.name.lower()).strip("-") or "list"
+    slug = re.sub(r"[\W_]+", "-", info.name.lower()).strip("-") or "list"
     return csv_response(rows, header, f"{slug}.csv")
 
 

@@ -39,7 +39,10 @@ class Result:
 
 def check_url(url: str) -> str | None:
     """None when the URL is acceptable, otherwise a sentence for the user."""
-    parsed = urlparse(url.strip())
+    try:
+        parsed = urlparse(url.strip())
+    except ValueError:  # "http://[::1"
+        parsed = urlparse("")
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         return "Enter a full URL starting with http:// or https://."
     if len(url) > 2000:

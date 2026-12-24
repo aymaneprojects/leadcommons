@@ -399,7 +399,7 @@ def test_bulk_save_exports_csv(w: World) -> None:
     ids = [w.claire.id, w.jonas.id]
     r = w.client.post("/bulk/save", data={"kind": "people", "ids": ids, "export": "1"})
     assert r.headers["content-type"].startswith("text/csv")
-    rows = list(csv.reader(io.StringIO(r.text)))
+    rows = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"))))
     assert rows[0][0] == "name" and len(rows) == 3
     r = w.client.post("/bulk/save", data={"kind": "people", "ids": ids, "export": "1"}, headers=HX)
     assert "lc-export" in trigger(r)

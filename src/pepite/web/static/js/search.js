@@ -661,7 +661,9 @@
         return;
       }
       out.textContent = (d.explanation || []).join(" · ");
-      window.lcVisit(d.url);
+      /* say what was left out: "dans le Rhône" silently ignored gives companies of the whole country */
+      var left = (d.unparsed || []).join(", ");
+      window.lcVisit(d.url + (left ? "&notice=" + encodeURIComponent("Not used in this search: " + left + ".") : ""));
     } catch (e) {
       out.textContent = "AI search is unavailable right now. Use the filters on the left.";
     }

@@ -292,6 +292,8 @@ elles trouve trouver trouvez cherche chercher cherchez recherche recherches list
 montre montrer veux voudrais besoin entreprises entreprise societe societes boite boites
 organisation organisations personnes gens contacts salaries salarie employes employe
 collaborateurs between zwischen a ainsi aussi tres plus moins entre
+client clients customers potentiel potentiels generer genere generez generate creer moi mais but
+near around autour pres proche
 el los las una unos unas y o en con sin por para de del empresas empresa personas busco buscar
 der die das ein eine und oder in im mit ohne fur von zu bei unternehmen firmen leute suche
 suchen
@@ -300,7 +302,8 @@ suchen
 
 NEGATIONS: frozenset[str] = frozenset(
     (
-        "not no except excluding exclude without hors sauf sans excluant ni ohne ausser sin excepto"
+        "not no except excluding exclude without hors sauf sans pas excluant ni ohne "
+        "ausser sin excepto"
     ).split()
 )
 
@@ -308,6 +311,6 @@ NEGATIONS: frozenset[str] = frozenset(
 UNSUPPORTED_MARKERS: frozenset[str] = frozenset(
     """
 founded created established fondee fondees creee creees depuis since after before apres avant
-revenue turnover ca chiffre funding raised levee growth hiring recruiting
+revenue turnover ca chiffre funding raised levee growth hiring recruiting arrondissement
 """.split()
 )

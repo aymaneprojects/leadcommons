@@ -192,6 +192,12 @@ PLACES = {
     "nice": ("city", ["Nice"], "FR"),
     "occitanie": ("region", ["Occitanie"], "FR"),
     "bois": ("city", ["Bois"], "FR"),
+    "paris": ("city", ["Paris"], "FR"),
+    "paris 11e": ("city", ["Paris 11e"], "FR"),
+    "59": ("region", ["59"], "FR"),
+    "mans": ("city", ["Mans"], "FR"),
+    "le mans": ("city", ["Le Mans"], "FR"),
+    "ile de france": ("region", ["Île-de-France"], "FR"),
     "france": ("city", ["France"], "FR"),
 }
 
@@ -206,12 +212,29 @@ PLACES = {
         ("agences immobilières à nice", ["Nice"], []),
         ("PME du bâtiment en Occitanie", [], ["Occitanie"]),
         ("meubles en bois", [], []),
+        ("restaurants à Paris 11e", ["Paris"], []),
+        ("électriciens à Albi (59)", ["Albi"], []),
+        ("menuisiers au mans", ["Le Mans"], []),
+        ("fleuristes en IDF", [], ["Île-de-France"]),
+        ("restaurants mais pas à Paris", [], []),
     ],
 )
 def test_places_of_the_installed_data(text: str, cities: list[str], regions: list[str]) -> None:
     p = parse_query(text, places=lambda names: {n: PLACES[n] for n in names if n in PLACES})
     assert (p.company.cities, p.company.regions, p.company.countries) == (cities, regions, [])
     assert p.people.company == p.company
+
+
+def test_requests_as_people_type_them() -> None:
+    assert parse_query("plonbiers").company == parse_query("plombiers").company
+    assert parse_query("restorants").company.industries == ["I"]
+    p = parse_query("génère une liste de clients potentiels à Lyon").company
+    assert (p.cities, p.keywords) == (["Lyon"], [])
+    # the number narrows "PME", it does not add to it
+    assert parse_query("PME de plus de 50 salariés").company.size_ranges == ["51-200", "201-500"]
+    assert parse_query("garages dans le Pas-de-Calais").unparsed == ["Pas-de-Calais"]
+    p = parse_query("restaurants pas à Paris")
+    assert p.company.cities == [] and p.unparsed == ["pas à Paris"]
 
 
 def test_several_keywords_must_all_match_but_trade_words_are_alternatives() -> None:
