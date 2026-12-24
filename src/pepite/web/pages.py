@@ -636,7 +636,6 @@ def run_companies(
     post = company_post_filter(store, p)
     saved_ids = store.saved_company_ids() if not count_only else set()
     restricted = domain_restriction(p)
-    lookup = CompanyLookup(search, store)
     pool: list[Company] | None = None
     capped = False
     if post:
@@ -657,9 +656,8 @@ def run_companies(
         return out
     saved_items = [
         c
-        for cid in sorted(saved_ids)[:SCAN_BATCH]
-        if (c := lookup.get(cid)) is not None
-        and company_matches(c, p)
+        for c in search.get_companies(sorted(saved_ids)[:SCAN_CAP]).values()
+        if company_matches(c, p)
         and (post is None or post(c))
         and (restricted is None or (c.domain or "") in restricted)
     ]

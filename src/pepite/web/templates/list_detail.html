@@ -7,7 +7,7 @@
 <div class="page-head list-head">
   <div>
     <h1>{{ info.name }} <span class="chip">{{ "People" if info.kind == "people" else "Companies" }}</span></h1>
-    <p><span class="mono">{{ fmt_int(members|length) }}</span> {{ "record" if members|length == 1 else "records" }} · created {{ fmt_date(info.created_at) }}</p>
+    <p><span class="mono">{{ fmt_int(members|length) }}</span> {{ ("record" if members|length == 1 else "records")|tr }} · created {{ fmt_date(info.created_at) }}</p>
   </div>
   <div class="actions">
     <a class="btn" href="/{{ info.kind }}">{{ icon("plus") }} {{ ('Add ' ~ info.kind)|tr }}</a>

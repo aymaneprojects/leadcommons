@@ -244,6 +244,10 @@ def test_list_from_a_whole_search(app: FastAPI, client: TestClient, monkeypatch)
     assert r.status_code == 303 and r.headers["location"].startswith(f"/lists/{info.id}")
     assert set(store.list_members(info.id)) == {c.id for c in france}
     assert {c.id for c in france} <= store.saved_company_ids()
+    # the saved companies are then read in one query, not one by one
+    monkeypatch.setattr(app.state.search, "get_company", None)
+    html = client.get("/companies?country=FR&tab=saved").text
+    assert all(c.name in html for c in france)
     # opted-out companies stay out, and an empty result makes no list
     store.add_suppression(france[0].domain)
     client.post("/lists/from-search", data={"next": "/companies?country=FR"})

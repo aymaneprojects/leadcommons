@@ -67,7 +67,8 @@ def _parse_dt(text: str | None) -> datetime:
 
 
 def _ints(values: list[int]) -> str:
-    return ",".join(str(int(v)) for v in values)
+    # a semi-join reads only the matching rows; a long literal IN list scans the whole table
+    return f"SELECT unnest([{','.join(str(int(v)) for v in values)}])"
 
 
 @dataclass
