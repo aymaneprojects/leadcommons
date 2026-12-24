@@ -850,7 +850,7 @@ async def deal_move(deal_id: str, request: Request, _: None = Depends(csrf)) -> 
     back = safe_next(str(form.get("next") or ""), "/deals")
     stage_id = str(form.get("stage_id") or "")
     position = None
-    if str(form.get("position") or "").strip().lstrip("-").isdigit():
+    if str(form.get("position") or "").strip().removeprefix("-").isdecimal():
         position = int(str(form.get("position")))
     deal = pl.get_deal(deal_id)
     stage = pl.get_stage(stage_id)

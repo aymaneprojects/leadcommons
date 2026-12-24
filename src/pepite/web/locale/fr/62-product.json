@@ -535,5 +535,8 @@
  "success": "réussi",
  "partial": "partiel",
  "skipped": "ignoré",
- "failed": "échec"
+ "failed": "échec",
+ "No answer from the server. Check before you try again.": "Le serveur ne répond pas. Vérifiez avant de réessayer.",
+ "Without a password, Pépite only answers on localhost, a local name or an IP address. To use this name, set PEPITE_PASSWORD_HASH (pepite hash-password).": "Sans mot de passe, Pépite ne répond que sur localhost, un nom local ou une adresse IP. Pour utiliser ce nom, définissez PEPITE_PASSWORD_HASH (pepite hash-password).",
+ "Location: {0}": "Lieu : {0}"
 }

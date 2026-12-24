@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import ipaddress
 import json
 import logging
 import re
@@ -40,6 +39,7 @@ from urllib.robotparser import RobotFileParser
 import httpx
 
 from pepite import __version__
+from pepite.net import is_public
 from pepite.packs.domains import normalize_domain
 from pepite.sitescan import Finding
 from pepite.sitescan.hosts import country_for_domain
@@ -124,7 +124,7 @@ def _classify(exc: BaseException) -> _NetworkError:
 
 async def _addresses(host: str) -> list[str]:
     infos = await asyncio.get_running_loop().getaddrinfo(host, None, type=socket.SOCK_STREAM)
-    return [str(info[4][0]).split("%")[0] for info in infos]  # drop an IPv6 zone id
+    return [str(info[4][0]) for info in infos]
 
 
 def registrable(host: str | None) -> str | None:
@@ -248,7 +248,7 @@ class _Site:
         """Refuse hosts that resolve to private, loopback or link-local addresses (SSRF).
 
         shortcut: httpx resolves the name again, so DNS rebinding between the two lookups is not
-        caught; pin the checked address in a custom transport if this runs next to private services.
+        caught; pin the checked address as pepite.net does if this runs next to private services.
         """
         if host in self.public_hosts:
             return
@@ -256,11 +256,7 @@ class _Site:
             addresses = await _addresses(host)
         except OSError as exc:
             raise _classify(exc) from exc
-        try:  # trial: a resolver once answered a non-address ("homepage"): not public either
-            public = bool(addresses) and all(ipaddress.ip_address(a).is_global for a in addresses)
-        except ValueError:
-            public = False
-        if not public:
+        if not is_public(addresses):
             raise _NetworkError("dns", "no public address")
         self.public_hosts.add(host)
 

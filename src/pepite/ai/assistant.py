@@ -441,7 +441,8 @@ def _explain(parsed: ParsedQuery) -> list[str]:
 def _has_filters(parsed: ParsedQuery, kind: Kind) -> bool:
     c = parsed.company
     p = parsed.people
-    base = bool(c.countries or c.regions or c.cities or c.industries or c.size_ranges or c.keywords)
+    where = c.countries or c.regions or c.cities or c.postal_codes
+    base = bool(where or c.industries or c.size_ranges or c.keywords)
     return base or bool(kind == "people" and (p.titles or p.seniorities))
 
 

@@ -21,7 +21,7 @@
       {% elif items %}
       <div class="listbar">
         <span><b>{{ fmt_int(total) }}</b> {{ "company matches" if total == 1 else "companies match" }}</span>
-        <button type="submit" form="bulk" formaction="/lists/from-search" class="btn primary" hx-disable>{{ ic("list-plus", "sm") }}<span>{% if total > max_list %}Create a list with the first {{ fmt_int(max_list) }}{% else %}Create a list with all of them{% endif %}</span></button>
+        <button type="submit" form="bulk" formaction="/lists/from-search" class="btn primary" hx-disable>{{ ic("list-plus", "sm") }}<span>{% if total > max_list %}{{ ("Create a list with the first " ~ fmt_int(max_list))|msg }}{% else %}Create a list with all of them{% endif %}</span></button>
       </div>
       <div class="table-wrap tbl">
         <table class="data" data-cols="companies">

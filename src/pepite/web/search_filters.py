@@ -19,6 +19,8 @@ from typing import Any
 from urllib.parse import urlencode
 
 from pepite.models import SIZE_RANGES, Company, EmailStatus, Person, Seniority, utcnow
+from pepite.places_fr import DEPARTMENTS as FR_DEPARTMENTS
+from pepite.places_fr import city_of, postal_label, postal_prefix
 from pepite.search import KEYWORD_FIELDS, CompanyFilters, PeopleFilters
 from pepite.store.personas import personas_for
 from pepite.web import i18n
@@ -280,9 +282,16 @@ def parse_common(g: Any) -> dict[str, Any]:
     countries = list_param(g, "country", upper=True)
     xcountries = list_param(g, "xcountry", upper=True)
     places, xplaces = split_values(g.getlist("place")), split_values(g.getlist("xplace"))
+    postal = list(
+        dict.fromkeys(filter(None, map(postal_prefix, split_values(g.getlist("postal")))))
+    )
     for text in split_values(g.getlist("place_add")):
-        code = resolve_country(text)
-        _add(countries, code) if code else _add(places, text[:80])
+        if code := resolve_country(text):
+            _add(countries, code)
+        elif prefix := postal_prefix(text):
+            _add(postal, prefix)
+        else:
+            _add(places, text[:80])
     for text in split_values(g.getlist("xplace_add")):
         code = resolve_country(text)
         _add(xcountries, code) if code else _add(xplaces, text[:80])
@@ -301,6 +310,7 @@ def parse_common(g: Any) -> dict[str, Any]:
         "xregion": split_values(g.getlist("xregion")),
         "city": split_values(g.getlist("city")),
         "xcity": split_values(g.getlist("xcity")),
+        "postal": postal,
         "place": places,
         "xplace": xplaces,
         "industry": industries,
@@ -770,6 +780,7 @@ def has_company_conditions(p: dict[str, Any], skip: str | None = None) -> bool:
             "xregion",
             "city",
             "xcity",
+            "postal",
             "place",
             "xplace",
         ),
@@ -800,17 +811,19 @@ def company_matches(
     if skip != "location":
         countries, regions, cities = place_lists(p)
         cc, region, city = (c.country or "").upper(), _norm(c.region), _norm(c.city)
-        if (countries or regions or cities) and not (
+        towns, fr = {city, city_of(city)}, cc == "FR"  # "Lyon 3eme" is in Lyon
+        if (countries or regions or cities or p["postal"]) and not (
             (cc and cc in countries)
             or (region and region in {_norm(r) for r in regions})
-            or (city and city in {_norm(x) for x in cities})
+            or (city and towns & {_norm(x) for x in cities})
+            or (fr and (c.postal_code or "").startswith(tuple(p["postal"])))
         ):
             return False
         if p["xcountry"] and (not cc or cc in p["xcountry"]):
             return False
         if region and region in {_norm(r) for r in [*p["xregion"], *p["xplace"]]}:
             return False
-        if city and city in {_norm(x) for x in [*p["xcity"], *p["xplace"]]}:
+        if city and towns & {_norm(x) for x in [*p["xcity"], *p["xplace"]]}:
             return False
     if skip != "industry":
         if p["industry"] or p["xindustry"]:
@@ -843,6 +856,7 @@ def build_company_filters(
         countries=list(countries) if loc else [],
         regions=list(regions) if loc else [],
         cities=list(cities) if loc else [],
+        postal_codes=list(p["postal"]) if loc else [],
         exclude_countries=list(p["xcountry"]) if loc else [],
         exclude_regions=[*p["xregion"], *p["xplace"]] if loc else [],
         exclude_cities=[*p["xcity"], *p["xplace"]] if loc else [],
@@ -1044,7 +1058,8 @@ GROUPS: tuple[dict[str, Any], ...] = (
      "kinds": ("companies", "people"), "keys": ("lookalike",)},
     {"key": "location", "label": L("Location"), "icon": "map-pin", "col": "company",
      "kinds": ("companies", "people"),
-     "keys": ("country", "xcountry", "region", "xregion", "city", "xcity", "place", "xplace")},
+     "keys": ("country", "xcountry", "region", "xregion", "city", "xcity", "postal",
+              "place", "xplace")},
     {"key": "size", "label": L("# Employees"), "icon": "users", "col": "company",
      "kinds": ("companies", "people"), "keys": ("size", "size_min", "size_max")},
     {"key": "industry", "label": L("Industry & keywords"), "icon": "factory", "col": "company",
@@ -1149,24 +1164,25 @@ def remove_url(
 
 
 def place_label(name: str, value: str) -> str:
+    if name == "postal":
+        return postal_label(value)
     return COUNTRIES.get(value, value) if name in ("country", "xcountry") else value
 
 
 def place_chips(p: dict[str, Any], base: str, params: dict[str, Any], exclude: bool) -> list:
     """Chips of the location boxes: countries, regions, cities and free-text places."""
     names = ("xcountry", "xregion", "xcity", "xplace") if exclude else (
-        "country", "region", "city", "place")  # fmt: skip
-    kinds = {"country": "country", "region": "region", "city": "city", "place": "place"}
+        "country", "region", "city", "postal", "place")  # fmt: skip
     out = []
     for name in names:
         for v in p.get(name) or []:
-            kind = kinds[name.lstrip("x")]
+            kind = name.lstrip("x")
             out.append(
                 {
                     "name": name,
                     "value": v,
                     "text": place_label(name, v),
-                    "hint": "" if kind in ("country", "place") else L(kind),
+                    "hint": "" if kind in ("country", "place", "postal") else L(kind),
                     "url": remove_url(base, params, name, v),
                 }
             )
@@ -1530,6 +1546,13 @@ def suggest(
             )
             if len(items) >= (4 if term else limit):
                 break
+        if term and not exclude:
+            typed = postal_prefix(term)
+            for code, name in {**FR_DEPARTMENTS, **({typed: ""} if typed else {})}.items():
+                if code == typed or _starts(name, term):
+                    label = postal_label(code)
+                    hint = i18n.tr("French department" if code in FR_DEPARTMENTS else "Postal code")
+                    items.append({"name": "postal", "value": code, "label": label, "hint": hint})
         if term:
             found: list[tuple[str, str, str, int]] = []
             finder = getattr(search, "suggest_places", None)

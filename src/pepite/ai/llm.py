@@ -129,7 +129,7 @@ def merge(rules: ParsedQuery, llm: dict[str, list[Any]]) -> ParsedQuery:
     c, p = rules.company, rules.people
 
     # Places are alternatives: a country next to a town would widen the search to all of it.
-    countries = c.countries or ([] if c.cities or c.regions else llm["countries"])
+    countries = c.countries or ([] if c.cities or c.regions or c.postal_codes else llm["countries"])
     sizes = c.size_ranges or llm["size_ranges"]
     industries = c.industries or llm["industries"]
     keywords = c.keywords or llm["keywords"]

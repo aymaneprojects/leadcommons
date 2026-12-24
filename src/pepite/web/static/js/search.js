@@ -45,7 +45,8 @@
     var q = new URLSearchParams(location.search);
     if (q.has("per") || (per !== "50" && per !== "100")) return;
     q.set("per", per);
-    location.replace(location.pathname + "?" + q.toString());
+    var url = location.pathname + "?" + q.toString();
+    if (window.lcVisit) window.lcVisit(url, { replace: true }); else location.replace(url);
   }
 
   /* ---------- columns + Search settings drawer ----------
@@ -635,6 +636,7 @@
   }
   doc.addEventListener("htmx:afterSettle", init);
   restorePerPage();
+  doc.addEventListener("lc:page", restorePerPage);
   init();
 })();
 
@@ -659,7 +661,9 @@
         return;
       }
       out.textContent = (d.explanation || []).join(" · ");
-      window.location.assign(d.url);
+      /* say what was left out: "dans le Rhône" silently ignored gives companies of the whole country */
+      var left = (d.unparsed || []).join(", ");
+      window.lcVisit(d.url + (left ? "&notice=" + encodeURIComponent("Not used in this search: " + left + ".") : ""));
     } catch (e) {
       out.textContent = T("AI search is unavailable right now. Use the filters on the left.");
     }

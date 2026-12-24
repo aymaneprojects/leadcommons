@@ -87,6 +87,8 @@ def _normalise_target(email_or_domain: str) -> tuple[str, str]:
     value = email_or_domain.strip().lower()
     if value.startswith("@"):
         value = value[1:]
+    if "@" not in value:  # people paste "https://www.example.com/contact": keep the bare domain
+        value = value.split("://")[-1].split("/")[0].split(":")[0].removeprefix("www.")
     if not value:
         raise ValueError("empty suppression value")
     return value, ("email" if "@" in value else "domain")
@@ -149,6 +151,13 @@ class Store:
         with self._sessions() as s:
             row = s.get(CompanyRow, company_id)
             return company_from_dict(row.data) if row is not None else None
+
+    def saved_companies(self) -> list[Company]:
+        with self._sessions() as s:
+            return [
+                company_from_dict(d)
+                for d in s.scalars(select(CompanyRow.data).order_by(CompanyRow.id))
+            ]
 
     def saved_company_ids(self) -> set[str]:
         with self._sessions() as s:

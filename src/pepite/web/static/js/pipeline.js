@@ -180,6 +180,7 @@
   /* ---------------------------------------------------------------- changes made in the drawer */
   var dirty = false;
   doc.addEventListener("pl-changed", function () { dirty = true; });
+  doc.addEventListener("lc:page", function () { dirty = false; });
   function maybeReload() {
     if (dirty && $("[data-pl-board-page]")) { dirty = false; setTimeout(function () { location.reload(); }, 60); }
   }

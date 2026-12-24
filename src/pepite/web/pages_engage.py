@@ -896,7 +896,7 @@ def step_dialog(request: Request) -> Response:
         return Response("Sequence not found", status_code=404)
     step = None
     step_id = request.query_params.get("step_id")
-    if step_id and step_id.isdigit():
+    if step_id and step_id.isdecimal():
         step = r.step(int(step_id))
         if step is not None and step.sequence_id != sid:
             step = None
@@ -954,7 +954,7 @@ async def step_add(sid: str, request: Request, _: None = Depends(csrf)) -> Respo
     if fields["kind"] == "auto_email" and not r.steps(sid) and not fields["subject"]:
         return answer(request, "The first email needs a subject.", back, ok=False)
     pos = str(form.get("position") or "")
-    r.add_step(sid, position=int(pos) if pos.isdigit() else None, **fields)
+    r.add_step(sid, position=int(pos) if pos.isdecimal() else None, **fields)
     return answer(request, f"{core.STEP_LABELS[fields['kind']]} added.", back, reload=True)
 
 

@@ -7,6 +7,9 @@ Pépite deploys to Vercel's Python runtime without changes:
   published company data (a `packs-*` GitHub Release; the function has a size limit, so it is not
   the full per-country data) into `data/packs/`. It reads the repository in `PEPITE_PACKS_REPO`.
   Without a published release, the bundled sample pack is used.
+  The demo file holds 250,000 companies: up to 30 per common trade in each city with at least 25,000
+  companies (so "restaurants in Marseille" finds some), then companies with a website, countries
+  taking turns. Counts on the demo are therefore a sample, not the real number of companies.
 - `vercel.json` sets the function timeout (60 seconds) and leaves tests, docs and deployment files out of the bundle.
 
 ## Demo mode

@@ -17,9 +17,18 @@ from pydantic import BaseModel, Field
 from pepite.models import EmailStatus, Seniority
 from pepite.search import CompanyFilters, PeopleFilters
 from pepite.web import i18n
+from pepite.web.auth import bearer_token
 from pepite.web.deps import get_jobs, get_search, get_settings, get_store
+from pepite.web.pages import csrf
 
-router = APIRouter()
+
+def _same_site(request: Request) -> None:
+    """Writes sent by a browser must come from our own pages; an API token is proof enough."""
+    if request.method != "GET" and not bearer_token(request):
+        csrf(request)
+
+
+router = APIRouter(dependencies=[Depends(_same_site)])
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_PER_PAGE = 100
@@ -69,6 +78,8 @@ def _company_filters(
 def _person_dict(store: Any, person: Any, *, with_emails: bool = False) -> dict[str, Any]:
     data = to_jsonable(person)
     best = store.best_email(person.id)
+    if best and any(map(store.is_suppressed, (best.address, person.company_domain or ""))):
+        best = None  # opted out
     data["email"] = to_jsonable(best) if best else None
     if with_emails:
         data["emails"] = [to_jsonable(best)] if best else []
@@ -148,7 +159,6 @@ def company_insights_refresh(
 ) -> Any:
     from pepite.web import pages_insights
 
-    pages_insights.csrf(request)
     company = search.get_company(company_id)
     if company is None:
         raise HTTPException(404, "Company not found")
@@ -392,13 +402,17 @@ class AiParseBody(BaseModel):
 
 
 @router.post("/ai/parse")
-def ai_parse(body: AiParseBody, search: Any = Depends(get_search)) -> dict[str, Any]:
+def ai_parse(
+    body: AiParseBody, search: Any = Depends(get_search), settings: Any = Depends(get_settings)
+) -> dict[str, Any]:
     from pepite.ai import ignored_filters, parse_query, to_url
+    from pepite.ai.rules import parse_rules
 
     text = body.text.strip()
     if not text:
         raise HTTPException(422, "Text must not be blank")
-    parsed = parse_query(text, body.kind, getattr(search, "find_places", None))
+    parse = parse_rules if settings.mode == "demo" else parse_query  # no model in the demo
+    parsed = parse(text, body.kind, getattr(search, "find_places", None))
     query, url = to_url(parsed, body.kind)
     return {
         "engine": parsed.engine,

@@ -159,6 +159,7 @@ def test_progress_and_atomic_output(tmp_path: Path, calls) -> None:
 
 def test_normalize_domain() -> None:
     n = pipeline.normalize_domain
+    assert n("http://[x") is None
     assert n("HTTPS://www.Foo.com:8080/x?y") == "foo.com"
     assert n("foo.co.uk/path") == "foo.co.uk"
     assert n("me@foo.com") == "foo.com"

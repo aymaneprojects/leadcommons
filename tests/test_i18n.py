@@ -178,13 +178,13 @@ def test_french_csv_has_the_same_columns() -> None:
 
     for header in (COMPANY_HEADER, PEOPLE_HEADER):
         english = bytes(csv_response([], header, "x.csv").body).decode()
-        assert english == ",".join(header) + "\r\n"
+        assert english == "\ufeff" + ",".join(header) + "\r\n"
         token = i18n._lang.set("fr")
         try:
             french_csv = bytes(csv_response([], header, "x.csv").body).decode()
         finally:
             i18n._lang.reset(token)
-        assert french_csv.startswith("\ufeff") and french_csv != "\ufeff" + english
+        assert french_csv != english
         assert len(french_csv.split(";")) == len(header)
 
 

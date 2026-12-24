@@ -258,5 +258,6 @@
     var nd = $("#eg-new-seq"); if (nd) wire(nd);
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init); else init();
+  doc.addEventListener("lc:page", init);
   doc.addEventListener("htmx:afterSettle", function (e) { localizeTimes(e.target || doc); });
 })();

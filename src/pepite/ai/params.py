@@ -13,6 +13,7 @@ def _places(c: CompanyFilters) -> list[tuple[str, str]]:
         *(("country", v) for v in c.countries),
         *(("region", v) for v in c.regions),
         *(("city", v) for v in c.cities),
+        *(("postal", v) for v in c.postal_codes),
     ]
 
 

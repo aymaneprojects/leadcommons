@@ -176,6 +176,9 @@ def pack() -> tuple[DuckDBCompanySearch, list]:
     "query",
     [
         "city=Paris",
+        "postal=75",
+        "postal=2A&city=Lyon",
+        "postal=69&keyword=bank",
         "country=BE&city=paris",
         "place=London&xcity=London",
         "xcountry=FR",
@@ -205,6 +208,17 @@ def test_pack_query_and_python_matching_agree(pack: tuple, query: str) -> None:
         page += 1
     expected = {c.id for c in everyone if sf.company_matches(c, p, text=False)}
     assert found == expected and len(expected) < len(everyone)
+
+
+def test_department_filter_is_a_chip_that_stays_in_the_url() -> None:
+    p = parse("place_add=Haute-Garonne&place_add=2B&place_add=69003&postal=xx&postal=31")
+    assert p["postal"] == ["31", "20", "69003"] and p["place"] == []
+    params = sf.url_params(p)
+    (first, *_) = sf.place_chips(p, "/companies", params, False)
+    assert first["text"] == "Haute-Garonne (31)" and "postal=31" not in first["url"]
+    assert "postal=20" in first["url"]
+    found = sf.suggest("companies", "place", "haute-g", FakeSearch(), None)
+    assert found[0]["name"] == "postal" and found[0]["value"] == "31"
 
 
 def test_pack_suggests_places(pack: tuple) -> None:

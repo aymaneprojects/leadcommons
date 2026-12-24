@@ -9,5 +9,5 @@
   traduit. Il ne voit pas un mot isolé passé sans `L()` ni `|tr` : relire aussi à l'écran.
 - Vocabulaire : salariés (pas employés), fiche (record), Réglages, e-mail, boîte mail, séquence,
   opportunité, consigner un appel, traitement (job), « Non confirmé » (catch-all), « ex. : … ».
-- CSV en français : BOM, point-virgule, en-têtes traduits ; en anglais, inchangé.
+- CSV en français : point-virgule et en-têtes traduits (BOM dans toutes les langues).
 - Les données (entreprises, personnes, listes déjà créées) ne se traduisent jamais.

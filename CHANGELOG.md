@@ -2,7 +2,42 @@
 
 ## Unreleased
 
-## 0.2.0 (2026-12-03)
+## 0.3.0 (2026-12-24)
+
+First published version since 0.1.0: it also contains everything listed under
+[0.2.0](https://github.com/aymaneprojects/leadcommons/blob/main/CHANGELOG.md). Your existing
+lists, people and settings are kept.
+
+- **A customer list from one sentence.** "restaurants à Marseille" is read as a city and a trade;
+  cities, regions and common trades are understood in French and English, typos included, and the
+  results page says what was left out. One click turns a search into a list of up to 1,000
+  companies.
+- **Detailed French activities.** Company data built from SIRENE now carries INSEE's label of the
+  exact activity (NAF code) instead of a broad section. It arrives with the first monthly data
+  packs built after this version: until then, a trade is only found in company names.
+- **CSV that opens in Excel.** The export adds address, postal code, register number, phone and
+  website, opens with the right accents and columns in a French Excel, and leaves out companies
+  that opted out.
+- **No more full page reloads.** Moving between pages replaces the content only, with a loading
+  bar, placeholders and busy buttons. A double click no longer creates two records.
+- **Phones and tablets.** Navigation drawer, larger controls, filters closed until asked for, and
+  no page wider than the screen.
+- **Welcome page** (`/welcome`): the product, its data sources and privacy. The public demo opens
+  on it.
+- **Company logos.** Refreshing a company's insights reads its site's own icon and stores it in
+  your database; without one, the initials stay.
+- **Security.** Crawlers connect to public addresses only; the JSON API and the pack download
+  refuse writes sent by other websites; other sites cannot frame the app; spreadsheet formulas in
+  enriched CSV files are neutralised; opted-out people are hidden in the API and in workflows.
+- **Faster lists.** Saved companies are read in one query, and the Saved tab counts all of them.
+- Fixes: the Windows installer now finds the newest release (it always installed the `main`
+  branch); servers running the 0.1.0 Docker Compose file keep working after `docker compose pull`.
+- **To know before updating.** Without a password, the app only answers on localhost, a local name
+  or an IP address: set `PEPITE_PASSWORD_HASH` to use a domain name. On a server behind Caddy, add
+  `FORWARDED_ALLOW_IPS: "*"` to the `app` service, as in `deploy/docker-compose.server.yml`, so
+  that failed logins are counted per visitor.
+
+## 0.2.0 (2026-12-03, not published; included in 0.3.0)
 
 - **French interface.** Pépite follows your browser's language, or the choice in Settings >
   Account. The README and the getting-started guide are in French too
@@ -40,7 +75,7 @@
   (a local DuckDB database). On 12 million companies the results page answers in under 0.7 s
   (p95) on a laptop-sized memory budget, instead of 3.7 s.
 
-## 0.1.1 (2026-11-15, not published; included in 0.2.0)
+## 0.1.1 (2026-11-15, not published; included in 0.3.0)
 
 - Desktop app, built like the big desktop apps: an Electron shell (own window, real menu bar in
   English or French, splash screen, native "Save as" for exports, system notifications when

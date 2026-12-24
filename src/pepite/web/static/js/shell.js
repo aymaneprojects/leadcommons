@@ -86,7 +86,7 @@
         e.preventDefault();
         var cur = palItems()[palIdx];
         if (cur) cur.click();
-        else if (pin.value.trim()) location.href = "/companies?q=" + encodeURIComponent(pin.value.trim());
+        else if (pin.value.trim()) window.lcVisit("/companies?q=" + encodeURIComponent(pin.value.trim()));
       }
     });
     plist.addEventListener("click", function (e) {
@@ -233,8 +233,8 @@
   doc.addEventListener("click", hideTip);
 
   /* ---------------------------------------------------------------- create list dialog */
-  var cl = $("#create-list");
   function openCreateList(kind) {
+    var cl = $("#create-list");
     if (!cl || !cl.showModal) return;
     var sel = $("#cl-kind");
     if (sel && (kind === "people" || kind === "companies")) sel.value = kind;
@@ -244,16 +244,19 @@
   doc.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("[data-create-list]") : null;
     if (b) { openCreateList(b.getAttribute("data-create-list")); return; }
-    if (e.target === cl) cl.close();
+    if (e.target.id === "create-list") e.target.close();
   });
-  if (cl && /[?&]create=/.test(location.search)) {
-    var m = location.search.match(/[?&]create=(people|companies)/);
-    openCreateList(m ? m[1] : "");
+  function createFromUrl() {
+    var m = location.search.match(/[?&]create=(people|companies)?/);
+    if (m) openCreateList(m[1] || "");
   }
+  createFromUrl();
+  doc.addEventListener("lc:page", createFromUrl);
 
   /* ---------------------------------------------------------------- filter a list's rows */
-  var tf = $("[data-table-filter]");
-  if (tf) {
+  function filterList() {
+    var tf = $("[data-table-filter]");
+    if (!tf) return;
     var table = $(tf.getAttribute("data-table-filter"));
     var none = $("[data-filter-none]");
     tf.addEventListener("input", function () {
@@ -269,7 +272,7 @@
       if (first) first.dispatchEvent(new Event("change", { bubbles: true }));
     });
     // "Select all" must only select the rows that are visible.
-    doc.addEventListener("change", function (e) {
+    table.addEventListener("change", function (e) {
       var t = e.target;
       if (!t.classList || !t.classList.contains("allcb")) return;
       $$("tbody tr", table).forEach(function (tr) {
@@ -280,6 +283,8 @@
       if (first) first.dispatchEvent(new Event("change", { bubbles: true }));
     }, true);
   }
+  filterList();
+  doc.addEventListener("lc:page", filterList);
 })();
 
 
@@ -300,7 +305,7 @@
     if (!sp) return;
     sp.hidden = !on;
     spBtn.setAttribute("aria-expanded", String(on));
-    if (on) place(sp, spBtn);
+    if (on) { place(sp, spBtn); sp.scrollIntoView({ block: "nearest" }); }
   }
   var hBtn = $("[data-help-toggle]"), hMenu = $("#help-menu");
   function hOpen(on) { if (hMenu) { hMenu.hidden = !on; hBtn.setAttribute("aria-expanded", String(on)); } }
@@ -313,7 +318,10 @@
     doc.documentElement.classList.toggle("assist-open", on);
     if (aBtn) aBtn.setAttribute("aria-expanded", String(on));
   }
-  var hv = $("[data-hub-views]"), hvm = $("#hub-views-menu");
+  var hv, hvm;
+  function hubViews() { hv = $("[data-hub-views]"); hvm = $("#hub-views-menu"); }
+  hubViews();
+  doc.addEventListener("lc:page", hubViews);
 
   doc.addEventListener("click", function (e) {
     var t = e.target;

@@ -8,12 +8,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
+from fastapi import FastAPI, Request, Response
 
 from pepite import __version__
 from pepite.config import Settings
-from pepite.web.deps import STATIC_DIR
+from pepite.web.deps import STATIC_DIR, CachedStatic
 
 
 def create_app(
@@ -48,7 +47,7 @@ def create_app(
     if hasattr(jobs, "attach_state"):
         jobs.attach_state(app.state)
 
-    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.mount("/static", CachedStatic(directory=str(STATIC_DIR)), name="static")
 
     from pepite.web import (
         api,
@@ -75,6 +74,12 @@ def create_app(
     app.include_router(pages_insights.router)
     app.include_router(pages_extra.router)
     app.include_router(pages.router)
+
+    @app.exception_handler(OverflowError)
+    def _no_such_number(request: Request, _exc: OverflowError) -> Response:
+        """/tasks/99999999999999999999: a number the database cannot even look up."""
+        return pages.not_found(request, "Page")
+
     pages_engage.install_sender(app)  # background email sender; off in demo and with sync_jobs
 
     @app.get("/healthz", include_in_schema=False)

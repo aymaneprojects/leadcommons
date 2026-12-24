@@ -11,6 +11,7 @@ import copy
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from difflib import get_close_matches
 from typing import Literal
 
 from pepite.ai import lexicon as lx
@@ -18,6 +19,7 @@ from pepite.ai.trades import TRADES
 from pepite.enrich.titles import fold, has_role_keyword, map_seniority
 from pepite.models import SIZE_RANGES, Seniority
 from pepite.packs.isic import SECTION_NAMES
+from pepite.places_fr import DEPARTMENT_NAMES, district_postal, postal_label, postal_prefix
 from pepite.search import CompanyFilters, PeopleFilters
 
 Kind = Literal["companies", "people"]
@@ -138,6 +140,9 @@ def _extract_sizes(text: str) -> tuple[str, list[str], list[str]]:
 
     def on_range(m: re.Match[str]) -> str:
         a, b = _parse_num(m.group("a")), _parse_num(m.group("b"))
+        listed = re.match(r"\d+\s+(?:et|and|y|und)\b", m.group(0))
+        if listed and not has_unit(m):
+            return m.group(0)  # "dans le 31 et 32": two departments, not "between 31 and 32"
         if b <= a or a < 1 or (not has_unit(m) and _is_year(a) and _is_year(b)):
             return m.group(0)
         return take(m, sizes_for_range(a, b))
@@ -216,6 +221,8 @@ class _Found:
     countries: list[str] = field(default_factory=list)
     cities: list[str] = field(default_factory=list)
     regions: list[str] = field(default_factory=list)
+    postal: list[str] = field(default_factory=list)  # French departments and postal codes
+    towns: dict[int, tuple[str, list[str]]] = field(default_factory=dict)  # token -> French town
     trades: list[str] = field(default_factory=list)
     place_countries: set[str] = field(default_factory=set)  # of the towns and regions
     demonyms: dict[str, str] = field(default_factory=dict)  # country -> "italiens"
@@ -238,8 +245,64 @@ def _add_places(found: _Found, kind: str, names: Iterable[str]) -> None:
         found.notes.append(f"{'City' if kind == 'city' else 'Region'}: {new[0]}")
 
 
+_PLACE_ALIASES = {"idf": "ile de france", "paca": "provence alpes cote d azur"}
+_ARTICLES = {"au": "le", "aux": "les"}  # "au Mans" is in Le Mans
 _PLACE_WORDS = frozenset("a au aux near around in en de d vers from".split())
 _MAX_PLACE_TOKENS = 6
+_DEPT_WORDS = frozenset("le la les l du des de d en dans".split())
+# Everyday words, or the name of a town: they are the department only after "dans le", "du"...
+_DEPT_AMBIGUOUS = frozenset("nord lot cher manche vienne".split())
+
+
+def _is_department(toks: list[Tok], i: int, n: int, name: str, town: bool) -> bool:
+    if name not in DEPARTMENT_NAMES:
+        return False
+    prep = toks[i - 1].fold if i else ""
+    after = toks[i + n].fold if i + n < len(toks) else ""
+    if name in _DEPT_AMBIGUOUS:
+        return prep in ("le", "la", "du") and after not in ("de", "d", "du")
+    if town or name in lx.CITY_WORDS:
+        return prep in _DEPT_WORDS
+    return prep in _DEPT_WORDS or i + n == len(toks) or toks[i].orig[0].isupper()
+
+
+def _add_postal(found: _Found, prefix: str) -> None:
+    found.place_countries.add("FR")
+    if _add(found.postal, prefix):
+        found.notes.append(f"Location: {postal_label(prefix)}")
+
+
+def _postal_pass(toks: list[Tok], found: _Found) -> None:
+    """ "dans le 31", "31000", "75 et 92", "Lyon 3e". Next to its town, "Lille (59)" is only a
+    reminder, but a whole code or a district is more precise than the town: it replaces it."""
+    if {*found.countries, *found.place_countries} - {"FR", *found.demonyms}:
+        return  # "New York 10001"
+    previous = False  # the last word was such a number: "31, 32 et 81"
+    for i, t in enumerate(toks):
+        prep, after = toks[i - 1].fold if i else "", toks[i + 1].fold if i + 1 < len(toks) else ""
+        if t.used or not t.fold[0].isdigit():
+            previous = previous and t.fold in (*_SPLITTERS, "ou", ",", "/", "le", "dans")
+            continue
+        town = found.towns.get(i - 1)
+        district = district_postal(town[0], t.fold) if town else None
+        code = district or postal_prefix(t.fold)
+        whole = code is not None and len(code) == 5
+        if whole and not district:
+            town = town or found.towns.get(i + 1)
+            clear = after not in lx.STOP_WORDS or after in _DEPT_WORDS
+        else:
+            clear = bool(district) or previous or prep in ("le", "departement", "dept")
+            ends = all(w.fold[0].isdigit() or w.fold in _SPLITTERS for w in toks[i:])
+            clear = clear or (i > 0 and ends and prep not in ("cac", "top"))
+        previous = False
+        if code is None or not clear or (town and not whole):
+            continue
+        t.used = previous = True
+        if district and after == "arrondissement":
+            toks[i + 1].used = True
+        if town:
+            found.cities = [c for c in found.cities if c not in town[1]]
+        _add_postal(found, code)
 
 
 def _place_pass(toks: list[Tok], found: _Found, places: PlaceFinder) -> None:
@@ -255,24 +318,46 @@ def _place_pass(toks: list[Tok], found: _Found, places: PlaceFinder) -> None:
                 break
             name = " ".join(w.fold for w in window)
             name = re.sub(r"^st(e?) ", r"saint\1 ", name)
+            name = _PLACE_ALIASES.get(name, name)
+            if any(w.fold[0].isdigit() for w in window):
+                continue  # "Paris 11e", "Lille (59)": registers hold a few such odd names
             if name not in lx.COUNTRY_WORDS and name not in _NOT_PLACES:
                 spans[(i, n)] = name
-    known = places(sorted(set(spans.values()))) if spans else {}
+    names = set(spans.values())
+    names |= {f"{article} {n}" for n in names for article in _ARTICLES.values()}
+    known = places(sorted(names)) if spans else {}
     for (i, n), name in sorted(spans.items(), key=lambda s: (s[0][0], -s[0][1])):
-        if name not in known or any(w.used for w in toks[i : i + n]):
-            continue
-        kind, spellings, country = known[name]
         prep = toks[i - 1].fold if i else ""
+        with_article = f"{_ARTICLES.get(prep)} {name}"
+        hit = known.get(with_article) or known.get(name)
+        if any(w.used for w in toks[i : i + n]):
+            continue
+        if _is_department(toks, i, n, name, hit is not None):
+            for w in toks[i : i + n]:
+                w.used = True
+            if i - 1 in found.towns:  # "Albi (Tarn)": the town says it all
+                continue
+            _add_postal(found, DEPARTMENT_NAMES[name])
+            continue
+        if hit is None:
+            continue
+        kind, spellings, country = hit
         capital = toks[i].orig[0].isupper() and (i > 0 or n == len(toks))
         last = i > 0 and i + n == len(toks) and prep not in _PLACE_WORDS  # "plombier albi"
         if not (
-            capital or last or prep in ("a", "in") or (kind == "region" and prep in _PLACE_WORDS)
+            capital
+            or last
+            or prep in ("a", "in")
+            or with_article in known
+            or (kind == "region" and prep in _PLACE_WORDS)
         ):
             continue
         for w in toks[i : i + n]:
             w.used = True
         _add_places(found, kind, spellings)
         found.place_countries.add(country)
+        if kind == "city" and country == "FR":
+            found.towns.update(dict.fromkeys((i, i + n - 1), (name, spellings)))
 
 
 # Words that are also the name of a small town but mean something else in a request.
@@ -325,7 +410,10 @@ def _lexical_pass(toks: list[Tok], found: _Found, role_kind: Kind, unparsed: lis
                 if _add(found.countries, value):
                     found.notes.append(f"Country: {lx.COUNTRY_NAMES.get(value, value)}")
             elif kind == "city":
-                _add_places(found, "city", lx.CITY_NAMES.get(" ".join(ph), (said.title(),)))
+                names = list(lx.CITY_NAMES.get(" ".join(ph), (said.title(),)))
+                _add_places(found, "city", names)
+                if value == "FR":
+                    found.towns.update(dict.fromkeys((i, i + n - 1), (" ".join(ph), names)))
                 found.place_countries.add(value)
             elif kind == "trade":
                 if _add(found.trades, value):
@@ -348,9 +436,11 @@ def _lexical_pass(toks: list[Tok], found: _Found, role_kind: Kind, unparsed: lis
                 found.notes.append(f"Industry: {SECTION_NAMES[sec]} ({sec})")
         if not matched:
             i += 1
+    _postal_pass(toks, found)
     # Places are alternatives: with the country kept, "hotels in Paris, France" would be France.
     found.countries = [c for c in found.countries if c not in found.place_countries]
-    if found.cities or found.regions:  # "restaurants italiens à Lyon" are not in Italy
+    # "restaurants italiens à Lyon" are not in Italy
+    if found.cities or found.regions or found.postal:
         for code, said in found.demonyms.items():
             if code in found.countries:
                 found.countries.remove(code)
@@ -487,6 +577,20 @@ def _role_pass(toks: list[Tok], kind: Kind) -> list[list[str]]:
 # --------------------------------------------------------------------------- leftovers
 
 
+_ONE_WORD_TRADES = [t for t in TRADES if " " not in t]
+
+
+def _typo_pass(toks: list[Tok], found: _Found) -> None:
+    """ "plonbiers" is "plombiers": the closest trade for a word nothing else understood."""
+    for t in toks:
+        if t.used or len(t.fold) < 7 or t.fold in lx.STOP_WORDS:
+            continue
+        for trade in get_close_matches(t.fold, _ONE_WORD_TRADES, 1, 0.85):
+            t.used = True
+            if _add(found.trades, trade):
+                found.notes.append(f"Activity: {trade}")
+
+
 def _leftovers(toks: list[Tok], keywords: list[str], unparsed: list[str]) -> None:
     skip_next = 0
     for idx, t in enumerate(toks):
@@ -516,7 +620,8 @@ def _negation_pass(toks: list[Tok], unparsed: list[str]) -> None:
     """ "not in Paris", "sans banques": negations are not expressible; report, never guess."""
     i = 0
     while i < len(toks):
-        if toks[i].used or toks[i].fold not in lx.NEGATIONS:
+        calais = [t.fold for t in toks[i : i + 3]] == ["pas", "de", "calais"]
+        if toks[i].used or calais or toks[i].fold not in lx.NEGATIONS:
             i += 1
             continue
         j = i
@@ -540,13 +645,14 @@ def parse_rules(
 ) -> ParsedQuery:
     rest, sizes, size_notes = _extract_sizes(text)
     toks = _tokenize(rest)
-    found = _Found(sizes=list(sizes))
+    found = _Found()
     found.notes.extend(size_notes)
     unparsed: list[str] = []
     _negation_pass(toks, unparsed)
-    if places is not None:
-        _place_pass(toks, found, places)
+    _place_pass(toks, found, places or (lambda _names: {}))
     _lexical_pass(toks, found, kind, unparsed)
+    if sizes:  # "PME de plus de 50 salariés": the number narrows the word, never the reverse
+        found.sizes = [s for s in sizes if s in found.sizes] or sizes
 
     titles: list[str] = []
     seniorities: list[Seniority] = []
@@ -564,6 +670,8 @@ def parse_rules(
     for sen in seniorities:
         role_notes.append(f"Seniority: {SENIORITY_LABELS[sen]} ({sen.value})")
 
+    if kind == "companies" and not (found.trades or found.industries):
+        _typo_pass(toks, found)
     keywords: list[str] = []
     _leftovers(toks, keywords, unparsed)
     if len(keywords) > MAX_KEYWORDS:
@@ -585,6 +693,7 @@ def parse_rules(
         countries=found.countries,
         regions=found.regions,
         cities=found.cities,
+        postal_codes=found.postal,
         industries=industries,
         size_ranges=[s for s in SIZE_RANGES if s in found.sizes],
         keywords=keywords,

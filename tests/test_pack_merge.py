@@ -379,6 +379,46 @@ def test_manifest(merged: Path) -> None:
     assert fr_entry["with_domain"] == 4
 
 
+def test_demo_keeps_trades_of_big_cities_and_shares_the_rest(tmp_path: Path, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from pepite.packs import merge
+
+    monkeypatch.setattr(merge, "DEMO_ROWS", 10)
+    monkeypatch.setattr(merge, "DEMO_CITY_MIN", 20)
+    monkeypatch.setattr(merge, "DEMO_PER_TRADE", 3)
+    con = duckdb.connect()
+    con.execute(f"""COPY (
+        SELECT 'fr' || i AS id, 'N' || i AS name, 'FR' AS country,
+          if(i < 40, 'Marseille', 'Gap') AS city, NULL::VARCHAR AS domain, NULL::INT AS employees,
+          if(i % 2 = 0, 'Restauration traditionnelle', 'Gestion de fonds') AS industry_label,
+          if(i IN (10, 11, 20), '1-10', NULL) AS size_range
+        FROM range(50) t(i)) TO '{tmp_path / "companies-FR.parquet"}' (FORMAT PARQUET)""")
+    for cc in ("DE", "NO"):
+        con.execute(f"""COPY (
+            SELECT '{cc}' || i AS id, 'A' || i AS name, '{cc}' AS country, 'X' AS city,
+              if(i < 9, i || '.example', NULL) AS domain, if(i = 5, 99, NULL)::INT AS employees,
+              NULL::VARCHAR AS industry_label, NULL::VARCHAR AS size_range
+            FROM range(12) t(i)) TO '{tmp_path / f"companies-{cc}.parquet"}' (FORMAT PARQUET)""")
+    files = [
+        SimpleNamespace(file=f"companies-{cc}.parquet", sources=[]) for cc in ("DE", "FR", "NO")
+    ]
+    demo = merge._write_demo(tmp_path, files, BUILT)
+    got = con.execute(
+        f"SELECT id, country, city, industry_label, domain FROM '{tmp_path / demo['file']}'"
+    ).fetchall()  # noqa: E501
+    fr = [r for r in got if r[1] == "FR"]
+    assert demo["rows"] == len({r[0] for r in got}) == 10
+    # 3 restaurants of the big city, known sizes first; nothing from Gap or an unasked activity
+    assert len(fr) == 3 and {"fr10", "fr20"} < {r[0] for r in fr}
+    assert {r[2:4] for r in fr} == {("Marseille", "Restauration traditionnelle")}
+    # the rest: websites, countries taking turns, larger companies first
+    rest = [r for r in got if r[1] != "FR"]
+    assert sorted([sum(r[1] == cc for r in rest) for cc in ("DE", "NO")]) == [3, 4]
+    assert all(r[4] for r in rest) and {"DE5", "NO5"} < {r[0] for r in rest}
+    assert not (tmp_path / ".demo-tmp").exists()
+
+
 def test_attribution_uses_source_licences(tmp_path: Path, abr_registered) -> None:
     out = tmp_path / "out"
     merge_shards(make_shards(tmp_path / "shards"), out, built_at=BUILT)

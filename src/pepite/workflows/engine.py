@@ -165,6 +165,8 @@ def person_subject(ctx: Ctx, person_id: str, payload: dict[str, Any]) -> Subject
             or (email.status if email else None)
             or _unknown(),
         )
+    if email and any(map(ctx.store.is_suppressed, (email.address, person.company_domain or ""))):
+        email = None  # opted out: never in a webhook, a task or a notification
     return Subject(person=person, company=company, email=email, payload=payload)
 
 

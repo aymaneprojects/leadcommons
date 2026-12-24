@@ -83,6 +83,7 @@ class FakeSearch:
             (f.countries, c.country),
             ([r.lower() for r in f.regions], (c.region or "").lower()),
             ([x.lower() for x in f.cities], (c.city or "").lower()),
+            (f.postal_codes, (c.postal_code or "")[:2]),
         )
         if any(vals for vals, _ in places) and not any(have in vals for vals, have in places):
             return False
@@ -155,6 +156,9 @@ class FakeStore:
     def save_companies(self, companies: list[Company]) -> None:
         for company in companies:
             self.save_company(company)
+
+    def saved_companies(self) -> list[Company]:
+        return list(self.companies.values())
 
     def saved_company_ids(self) -> set[str]:
         return set(self.companies)

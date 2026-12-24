@@ -95,7 +95,7 @@
   {% endif %}
   <div class="sf-box">
     <label class="sf-radio"><input type="radio" name="{{ m }}-locmode" form="ui-only" checked><span>Region</span></label>
-    {{ combo(m ~ "-place", "place", s.vals.place, "Type a place…", "City, region or country", s.suggest) }}
+    {{ combo(m ~ "-place", "place", s.vals.place, "Type a place…", "City, department, postal code, region or country", s.suggest) }}
     <details class="xsub" data-keep-open="{{ m }}-xloc"{% if s.vals.xplace %} open{% endif %}>
       <summary>Exclude locations {{ ic("chevron-down", "sm") }}</summary>
       {{ combo(m ~ "-xplace", "xplace", s.vals.xplace, "Places to leave out", "", s.suggest, exclude=True) }}

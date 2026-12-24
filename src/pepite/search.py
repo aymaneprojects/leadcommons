@@ -14,7 +14,7 @@ from pepite.models import Company, EmailStatus, Person, Seniority
 @dataclass
 class CompanyFilters:
     text: str | None = None  # free text over name / legal name / domain
-    # Places: countries, regions and cities are alternatives (a company in any of them matches).
+    # Places (countries, regions, cities, postal codes) are alternatives: any of them matches.
     countries: list[str] = field(default_factory=list)  # ISO alpha-2
     regions: list[str] = field(default_factory=list)  # case-insensitive
     industries: list[str] = field(default_factory=list)  # ISIC codes
@@ -22,6 +22,7 @@ class CompanyFilters:
     keywords: list[str] = field(default_factory=list)
     domains: list[str] = field(default_factory=list)
     cities: list[str] = field(default_factory=list)  # case-insensitive
+    postal_codes: list[str] = field(default_factory=list)  # French ones: "31", "31000" (prefixes)
     # Exclusions. A record with no country / industry never passes a country / industry
     # exclusion; a record with no region or city passes a region or city exclusion.
     exclude_countries: list[str] = field(default_factory=list)

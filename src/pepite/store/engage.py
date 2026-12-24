@@ -262,7 +262,7 @@ def parse_days(value: str | None) -> list[int]:
     out = []
     for part in (value or "").split(","):
         part = part.strip()
-        if part.isdigit() and 0 <= int(part) <= 6:
+        if part.isdecimal() and 0 <= int(part) <= 6:
             out.append(int(part))
     return sorted(set(out))
 

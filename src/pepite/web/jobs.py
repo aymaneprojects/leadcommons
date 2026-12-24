@@ -199,6 +199,8 @@ class JobRunner:
         domain = person.company_domain
         if not domain:
             raise ValueError("Person has no company domain")
+        if self.store.is_suppressed(domain):  # opted out: not even its website is read
+            return {"suppressed": True}
         cand = enrich.find_email(person, domain, smtp_probe=self.settings.smtp_probe)
         if cand is None:
             return {"email": None}

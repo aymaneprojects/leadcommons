@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from pepite.config import Settings
 from pepite.models import EmailStatus
 from pepite.web.deps import STATIC_DIR
+from pepite.web.i18n import LocaleMiddleware
 from pepite.web.pages import router
 from pepite.web.pages_extra import router as extra_router
 from tests.fakes import FakeJobs, FakeSearch, FakeStore, sample_email, sample_person
@@ -244,6 +245,10 @@ def test_list_from_a_whole_search(app: FastAPI, client: TestClient, monkeypatch)
     assert r.status_code == 303 and r.headers["location"].startswith(f"/lists/{info.id}")
     assert set(store.list_members(info.id)) == {c.id for c in france}
     assert {c.id for c in france} <= store.saved_company_ids()
+    # the saved companies are then read in one query, not one by one
+    monkeypatch.setattr(app.state.search, "get_company", None)
+    html = client.get("/companies?country=FR&tab=saved").text
+    assert all(c.name in html for c in france)
     # opted-out companies stay out, and an empty result makes no list
     store.add_suppression(france[0].domain)
     client.post("/lists/from-search", data={"next": "/companies?country=FR"})
@@ -251,6 +256,28 @@ def test_list_from_a_whole_search(app: FastAPI, client: TestClient, monkeypatch)
     n = len(store.lists("companies"))
     client.post("/lists/from-search", data={"next": "/companies?q=nothing-like-this"})
     assert len(store.lists("companies")) == n
+
+
+def test_list_with_an_unusual_name_opens_in_a_french_excel(
+    app: FastAPI, client: TestClient
+) -> None:
+    store, company = app.state.store, app.state.search.companies[0]
+    lid = store.create_list("Cœur Łódź 🎉", "companies")
+    store.add_to_list(lid, [company.id])
+    app.add_middleware(LocaleMiddleware)
+    r = client.get(f"/lists/{lid}/export.csv", headers={"Accept-Language": "fr"})
+    assert r.status_code == 200 and ".csv" in r.headers["content-disposition"]
+    assert r.content.startswith("\ufeffraison sociale;domaine;".encode()) and company.name in r.text
+    # opted out after the list was made: gone from the file
+    store.add_suppression(company.domain)
+    assert company.name not in client.get(f"/lists/{lid}/export.csv").text
+
+
+def test_saved_tab_sees_every_saved_company(app: FastAPI, client: TestClient, monkeypatch) -> None:
+    app.state.store.save_companies(app.state.search.companies)
+    monkeypatch.setattr("pepite.web.pages.SCAN_BATCH", 1)
+    html = client.get("/companies?tab=saved").text
+    assert all(c.name in html for c in app.state.search.companies)
 
 
 def test_bulk_find_people_skips_missing_domain(app: FastAPI, client: TestClient) -> None:
@@ -330,7 +357,7 @@ def test_lists_crud_and_export(seeded: FastAPI) -> None:
 
 
 def rows_of(resp) -> list[dict[str, str]]:  # type: ignore[no-untyped-def]
-    return list(csv.DictReader(io.StringIO(resp.text)))
+    return list(csv.DictReader(io.StringIO(resp.content.decode("utf-8-sig"))))
 
 
 def test_export_csv_people_excludes_suppressed(seeded: FastAPI) -> None:
