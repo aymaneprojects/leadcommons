@@ -150,6 +150,13 @@ class Store:
             row = s.get(CompanyRow, company_id)
             return company_from_dict(row.data) if row is not None else None
 
+    def saved_companies(self) -> list[Company]:
+        with self._sessions() as s:
+            return [
+                company_from_dict(d)
+                for d in s.scalars(select(CompanyRow.data).order_by(CompanyRow.id))
+            ]
+
     def saved_company_ids(self) -> set[str]:
         with self._sessions() as s:
             return set(s.scalars(select(CompanyRow.id)))

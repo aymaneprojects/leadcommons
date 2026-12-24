@@ -35,6 +35,12 @@ def test_api_docs_page_lists_endpoints_without_a_cdn(tmp_path: Path) -> None:
     assert client.get("/redoc").status_code == 404
 
 
+def test_odd_numbers_in_a_url_or_a_form_are_not_a_crash(tmp_path: Path) -> None:
+    client = make_client(tmp_path)
+    assert client.get("/partials/email/99999999999999999999").status_code == 404
+    assert client.post("/deals/nope/move", data={"position": "²"}).status_code == 303
+
+
 def test_type_label_reads_refs_unions_and_arrays() -> None:
     assert type_label({"$ref": "#/components/schemas/Company"}) == "Company"
     assert type_label({"anyOf": [{"type": "string"}, {"type": "null"}]}) == "string | null"

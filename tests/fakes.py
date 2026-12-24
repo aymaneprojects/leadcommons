@@ -156,6 +156,9 @@ class FakeStore:
         for company in companies:
             self.save_company(company)
 
+    def saved_companies(self) -> list[Company]:
+        return list(self.companies.values())
+
     def saved_company_ids(self) -> set[str]:
         return set(self.companies)
 

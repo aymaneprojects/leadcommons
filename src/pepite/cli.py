@@ -80,7 +80,7 @@ def serve(
         str | None,
         typer.Option(help="Interface to bind. Default 127.0.0.1 (local) or 0.0.0.0 (server mode)."),
     ] = None,
-    port: Annotated[int, typer.Option(help="Port to listen on.")] = 8000,
+    port: Annotated[int, typer.Option(min=0, max=65535, help="Port to listen on.")] = 8000,
     reload: Annotated[
         bool, typer.Option(help="Auto-reload on code changes (development).")
     ] = False,
@@ -793,7 +793,9 @@ def mcp_cmd(
     host: Annotated[
         str | None, typer.Option(help="HTTP only. Default 127.0.0.1 (local) or 0.0.0.0 (server).")
     ] = None,
-    port: Annotated[int, typer.Option(help="HTTP only. Port to listen on.")] = 8001,
+    port: Annotated[
+        int, typer.Option(min=0, max=65535, help="HTTP only. Port to listen on.")
+    ] = 8001,
 ) -> None:
     """Run the MCP server so Claude, ChatGPT and other MCP clients can use Pépite."""
     settings = _settings()

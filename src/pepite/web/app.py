@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 
 from pepite import __version__
@@ -75,6 +75,12 @@ def create_app(
     app.include_router(pages_insights.router)
     app.include_router(pages_extra.router)
     app.include_router(pages.router)
+
+    @app.exception_handler(OverflowError)
+    def _no_such_number(request: Request, _exc: OverflowError) -> Response:
+        """/tasks/99999999999999999999: a number the database cannot even look up."""
+        return pages.not_found(request, "Page")
+
     pages_engage.install_sender(app)  # background email sender; off in demo and with sync_jobs
 
     @app.get("/healthz", include_in_schema=False)

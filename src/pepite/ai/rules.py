@@ -11,6 +11,7 @@ import copy
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
+from difflib import get_close_matches
 from typing import Literal
 
 from pepite.ai import lexicon as lx
@@ -238,6 +239,8 @@ def _add_places(found: _Found, kind: str, names: Iterable[str]) -> None:
         found.notes.append(f"{'City' if kind == 'city' else 'Region'}: {new[0]}")
 
 
+_PLACE_ALIASES = {"idf": "ile de france", "paca": "provence alpes cote d azur"}
+_ARTICLES = {"au": "le", "aux": "les"}  # "au Mans" is in Le Mans
 _PLACE_WORDS = frozenset("a au aux near around in en de d vers from".split())
 _MAX_PLACE_TOKENS = 6
 
@@ -255,18 +258,29 @@ def _place_pass(toks: list[Tok], found: _Found, places: PlaceFinder) -> None:
                 break
             name = " ".join(w.fold for w in window)
             name = re.sub(r"^st(e?) ", r"saint\1 ", name)
+            name = _PLACE_ALIASES.get(name, name)
+            if any(w.fold[0].isdigit() for w in window):
+                continue  # "Paris 11e", "Lille (59)": registers hold a few such odd names
             if name not in lx.COUNTRY_WORDS and name not in _NOT_PLACES:
                 spans[(i, n)] = name
-    known = places(sorted(set(spans.values()))) if spans else {}
+    names = set(spans.values())
+    names |= {f"{article} {n}" for n in names for article in _ARTICLES.values()}
+    known = places(sorted(names)) if spans else {}
     for (i, n), name in sorted(spans.items(), key=lambda s: (s[0][0], -s[0][1])):
-        if name not in known or any(w.used for w in toks[i : i + n]):
-            continue
-        kind, spellings, country = known[name]
         prep = toks[i - 1].fold if i else ""
+        with_article = f"{_ARTICLES.get(prep)} {name}"
+        hit = known.get(with_article) or known.get(name)
+        if hit is None or any(w.used for w in toks[i : i + n]):
+            continue
+        kind, spellings, country = hit
         capital = toks[i].orig[0].isupper() and (i > 0 or n == len(toks))
         last = i > 0 and i + n == len(toks) and prep not in _PLACE_WORDS  # "plombier albi"
         if not (
-            capital or last or prep in ("a", "in") or (kind == "region" and prep in _PLACE_WORDS)
+            capital
+            or last
+            or prep in ("a", "in")
+            or with_article in known
+            or (kind == "region" and prep in _PLACE_WORDS)
         ):
             continue
         for w in toks[i : i + n]:
@@ -487,6 +501,20 @@ def _role_pass(toks: list[Tok], kind: Kind) -> list[list[str]]:
 # --------------------------------------------------------------------------- leftovers
 
 
+_ONE_WORD_TRADES = [t for t in TRADES if " " not in t]
+
+
+def _typo_pass(toks: list[Tok], found: _Found) -> None:
+    """ "plonbiers" is "plombiers": the closest trade for a word nothing else understood."""
+    for t in toks:
+        if t.used or len(t.fold) < 7 or t.fold in lx.STOP_WORDS:
+            continue
+        for trade in get_close_matches(t.fold, _ONE_WORD_TRADES, 1, 0.85):
+            t.used = True
+            if _add(found.trades, trade):
+                found.notes.append(f"Activity: {trade}")
+
+
 def _leftovers(toks: list[Tok], keywords: list[str], unparsed: list[str]) -> None:
     skip_next = 0
     for idx, t in enumerate(toks):
@@ -516,6 +544,10 @@ def _negation_pass(toks: list[Tok], unparsed: list[str]) -> None:
     """ "not in Paris", "sans banques": negations are not expressible; report, never guess."""
     i = 0
     while i < len(toks):
+        if [t.fold for t in toks[i : i + 3]] == ["pas", "de", "calais"]:
+            for t in toks[i : i + 3]:
+                t.used = True
+            unparsed.append("Pas-de-Calais")  # a department, not a negation nor the town
         if toks[i].used or toks[i].fold not in lx.NEGATIONS:
             i += 1
             continue
@@ -540,13 +572,15 @@ def parse_rules(
 ) -> ParsedQuery:
     rest, sizes, size_notes = _extract_sizes(text)
     toks = _tokenize(rest)
-    found = _Found(sizes=list(sizes))
+    found = _Found()
     found.notes.extend(size_notes)
     unparsed: list[str] = []
     _negation_pass(toks, unparsed)
     if places is not None:
         _place_pass(toks, found, places)
     _lexical_pass(toks, found, kind, unparsed)
+    if sizes:  # "PME de plus de 50 salariés": the number narrows the word, never the reverse
+        found.sizes = [s for s in sizes if s in found.sizes] or sizes
 
     titles: list[str] = []
     seniorities: list[Seniority] = []
@@ -564,6 +598,8 @@ def parse_rules(
     for sen in seniorities:
         role_notes.append(f"Seniority: {SENIORITY_LABELS[sen]} ({sen.value})")
 
+    if kind == "companies" and not (found.trades or found.industries):
+        _typo_pass(toks, found)
     keywords: list[str] = []
     _leftovers(toks, keywords, unparsed)
     if len(keywords) > MAX_KEYWORDS:

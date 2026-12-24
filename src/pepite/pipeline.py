@@ -51,7 +51,10 @@ def normalize_domain(value: str | None) -> str | None:
         v = v.rsplit("@", 1)[1]
     if "//" not in v:
         v = "//" + v
-    host = urlparse(v).hostname or ""
+    try:
+        host = urlparse(v).hostname or ""
+    except ValueError:  # "http://[x": one odd cell must not stop a whole CSV
+        return None
     host = host.strip(".")
     if host.startswith("www."):
         host = host[4:]

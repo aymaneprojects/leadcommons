@@ -128,6 +128,18 @@
       if (nx) nx.value = location.pathname + location.search;
     }
   }, true);
+  /* A second click while a form is being sent must not create a second record. The page stays
+     after a download, and a restored page can be used again. */
+  var sent = null;
+  window.addEventListener("submit", function (e) {
+    var f = e.target, to = (e.submitter && e.submitter.getAttribute("formaction")) || f.getAttribute("action") || "";
+    if (e.defaultPrevented || String(f.method).toLowerCase() !== "post" || /\.csv$/.test(to)) return;
+    if (sent === f) { e.preventDefault(); return; }
+    sent = f;
+    setTimeout(function () { sent = null; }, 15000); /* the visitor stopped the page load */
+    if (e.submitter) e.submitter.setAttribute("aria-busy", "true");
+  });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) sent = null; });
   doc.addEventListener("htmx:afterRequest", function (e) {
     var el = e.target;
     if (e.detail.successful && el.closest && el.closest("dialog") && el.closest("dialog").id !== "palette") {
