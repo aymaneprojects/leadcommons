@@ -661,7 +661,7 @@
         return;
       }
       out.textContent = (d.explanation || []).join(" · ");
-      window.location.assign(d.url);
+      window.lcVisit(d.url);
     } catch (e) {
       out.textContent = "AI search is unavailable right now. Use the filters on the left.";
     }

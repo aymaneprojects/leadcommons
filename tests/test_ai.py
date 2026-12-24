@@ -66,7 +66,11 @@ CASES: list[tuple[str, str, dict[str, Any]]] = [
     (
         "boulangeries à Lyon",
         "companies",
-        expect(cities=["Lyon"], industries=["C", "G"], keywords=["boulang", "bakery"]),
+        expect(
+            cities=["Lyon"],
+            industries=["C", "G"],
+            keywords=["boulangerie", "boulanger", "boulang-pâtis", "bakery"],
+        ),
     ),
     ("software companies in Berlin", "companies", expect(cities=["Berlin"], industries=["J"])),
     ("logistique à Paris, France", "companies", expect(cities=["Paris"], industries=["H"])),

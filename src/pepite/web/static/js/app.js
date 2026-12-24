@@ -225,7 +225,7 @@
       var n = $$("#palette-list a").length;
       if (e.key === "ArrowDown") { e.preventDefault(); palIdx = (palIdx + 1) % Math.max(n, 1); renderPalette(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); palIdx = (palIdx - 1 + n) % Math.max(n, 1); renderPalette(); }
-      else if (e.key === "Enter") { e.preventDefault(); var a = $$("#palette-list a")[palIdx]; if (a) location.href = a.getAttribute("href"); }
+      else if (e.key === "Enter") { e.preventDefault(); var a = $$("#palette-list a")[palIdx]; if (a) window.lcVisit(a.getAttribute("href")); }
     });
     var pd = $("#palette");
     pd.addEventListener("click", function (e) { if (e.target === pd) pd.close(); });

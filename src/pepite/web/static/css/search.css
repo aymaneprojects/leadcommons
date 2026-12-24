@@ -813,3 +813,5 @@ html:not(.js) .score-sel { display: none; }
 
 /* Result count and "create a list" above the companies table */
 .listbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+/* Phones: the company name needs the room; the Saved tab still tells which ones are saved */
+@media (max-width: 640px) { .namecell .chip.ok { display: none; } }
