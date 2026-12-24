@@ -37,7 +37,7 @@
               {% for col in s.columns %}
               <td data-col="{{ col.key }}"{% if not col.default %} hidden{% endif %}>
                 {%- if col.key == "name" -%}
-                  <span class="namecell">{{ avatar(c.name, "co") }}<a class="co-name" href="/companies/{{ c.id }}" hx-get="/companies/{{ c.id }}" hx-target="#drawer" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">{{ c.name }}</a>{% if c.id in saved_ids %}<span class="chip ok">Saved</span>{% endif %}</span>
+                  <span class="namecell">{{ avatar(c.name, "co", logo=co_logo(c.id)) }}<a class="co-name" href="/companies/{{ c.id }}" hx-get="/companies/{{ c.id }}" hx-target="#drawer" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">{{ c.name }}</a>{% if c.id in saved_ids %}<span class="chip ok">Saved</span>{% endif %}</span>
                 {%- elif col.key == "domain" -%}{% if c.domain %}<span class="mono dim">{{ c.domain }}</span>{% endif %}
                 {%- elif col.key == "location" -%}{% if c.city %}{{ c.city }}, {% endif %}{{ country_name(c.country) }}
                 {%- elif col.key == "industry" -%}{{ (c.industry_label or isic.get(c.industry) or c.industry or "")|tr }}

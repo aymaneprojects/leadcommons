@@ -18,7 +18,7 @@
       </div>
     </details>
   </div>
-  {% if d.company_name %}<div class="pl-card-co">{{ avatar(d.company_name, "co", "sm") }}<span>{{ d.company_name }}</span></div>{% endif %}
+  {% if d.company_name %}<div class="pl-card-co">{{ avatar(d.company_name, "co", "sm", co_logo(d.company_id)) }}<span>{{ d.company_name }}</span></div>{% endif %}
   <div class="pl-card-meta">
     <b class="pl-amount">{{ pl_money(d.amount, d.currency) }}</b>
     {% if d.probability is not none %}<span class="pl-prob" title="Probability">{{ d.probability }}%</span>{% endif %}

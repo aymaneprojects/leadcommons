@@ -45,6 +45,8 @@ __all__ = [
     "Technology",
     "Trends",
     "get",
+    "logo",
+    "logo_versions",
     "lookalikes",
     "rank_lookalikes",
     "refresh",
@@ -67,6 +69,16 @@ def get(store: Any, company_id: str) -> CompanyInsights | None:
     return _repo(store).get(company_id)
 
 
+def logo(store: Any, company_id: str) -> tuple[str, bytes] | None:
+    """(MIME type, image) of the icon found on the company's site, or None."""
+    return _repo(store).logo(company_id)
+
+
+def logo_versions(store: Any) -> dict[str, str]:
+    """Company id -> version of its stored logo, in one query."""
+    return _repo(store).logo_versions()
+
+
 def refresh(store: Any, company: Any, *, settings: Any = None) -> CompanyInsights:
     """Crawl the company's public site (and public job boards / Wikidata) and store the result.
 
@@ -82,6 +94,11 @@ def refresh(store: Any, company: Any, *, settings: Any = None) -> CompanyInsight
         try:
             snap = fetch.get_snapshot(domain)
             result.pages_crawled = len(snap.pages)
+            if snap.logo:  # none found this time: keep the previous one
+                try:
+                    _repo(store).save_logo(company.id, *snap.logo)
+                except Exception:  # the logo is optional, the analysis is not
+                    log.exception("could not store the logo of %s", domain)
             if not snap.pages:
                 notes.append(
                     f"{domain} could not be read: unreachable, blocked by robots.txt or not HTML."

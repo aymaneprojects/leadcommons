@@ -109,6 +109,16 @@ def ins_social(network: str) -> str:
 templates.env.globals.update(ins_ago=ins_ago, ins_money=ins_money, ins_social=ins_social)
 
 
+@router.get("/companies/{company_id}/logo", include_in_schema=False)
+def company_logo(request: Request, company_id: str) -> Response:
+    found = insights.logo(request.app.state.store, company_id)
+    if found is None:
+        return Response(status_code=404)
+    mime, data = found
+    headers = {"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"}
+    return Response(data, media_type=mime, headers=headers)
+
+
 def _find_company(request: Request, company_id: str) -> Company | None:
     company = request.app.state.search.get_company(company_id)
     if company is None and hasattr(request.app.state.store, "get_company"):

@@ -14,6 +14,7 @@ or scraped from login-walled sites.
 | Job postings | public embed APIs of Greenhouse, Lever, Ashby, Workable, Recruitee and SmartRecruiters | title, department, location, remote, URL, posted date, plus open positions per department |
 | Funding | Wikidata (CC0) | stock exchange and ticker, revenue per year with currency, owner. Funding rounds are not in public data: the tab says "no public data" instead of guessing. |
 | Employee trends | Wikidata P1128 with point in time | employee counts over time, 1 and 2 year growth, chart |
+| Logo | the icon the homepage declares | shown instead of the initials in results, the company drawer and page, people, lists, deals, conversations and the assistant |
 | Contact | company's own pages | business phone numbers (E.164 when the country is known), generic mailboxes (contact@, info@ ...), postal address from structured data, company social pages |
 
 ## Rules the crawler follows
@@ -21,6 +22,12 @@ or scraped from login-walled sites.
 - Same polite crawler as people search (`enrich/crawl.py`): User-Agent, robots.txt, one request
   per second per site, size limit, same-site redirects only. Up to six pages: homepage, careers,
   contact, legal notice and about pages. Team pages are not visited.
+- The logo is read last, with the same rules: the biggest `apple-touch-icon`, else the biggest
+  declared icon, else `/favicon.ico` (three requests at most). It must be a PNG, JPEG, WebP, GIF
+  or ICO by its file signature and weigh under 200 KB; SVG is refused because it can carry
+  scripts. It is stored in your database (`company_logos`) and served by Pépite at
+  `/companies/{id}/logo`: your browser never contacts the company's site. Without a logo, the
+  initials stay. Refreshing without finding one keeps the previous logo.
 - Job boards and Wikidata are read through their documented JSON APIs with the polite HTTP client
   (back-off, `Retry-After`).
 - No personal data in insights: numbers inside team or person cards and Person structured data
@@ -49,6 +56,8 @@ ranks people by seniority, department and shared title words (via `enrich/titles
 
 ## Limits
 
+- Logos: an icon hosted on another domain (a CDN) is not fetched, because the crawler stays on the
+  company's site. Companies never refreshed, and the demo, show initials.
 - Technology detection reads server responses, not a browser: tools injected by JavaScript after
   load, or behind a consent banner, can be missed. Matches are signals, not certainty.
 - Job boards: only the six systems above. A company on another ATS shows "No job board found".

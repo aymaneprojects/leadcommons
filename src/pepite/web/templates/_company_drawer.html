@@ -14,7 +14,7 @@
     <div class="cx-who">
       <nav class="crumb cx-crumb" aria-label="Breadcrumb"><a href="/companies">Companies</a><span class="sep">{{ ri("chevron-right", "sm") }}</span><span class="cur">{{ c.name }}</span></nav>
       <div class="cx-id">
-        {{ avatar(c.name, "co", "lg") }}
+        {{ avatar(c.name, "co", "lg", co_logo(c.id)) }}
         <div class="cx-name">
           <h2>{{ c.name }}
             {% if drawer %}<a class="btn ghost icon-only sm" href="/companies/{{ c.id }}" title="Open the company page" aria-label="Open the company page">{{ ri("building-2", "sm") }}</a>{% endif %}

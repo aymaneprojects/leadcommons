@@ -34,9 +34,9 @@
 {%- if prov %}<span class="chip src" title="{{ prov.licence }}{% if prov.url %} · {{ prov.url }}{% endif %}">{{ prov.source }} · {{ fmt_date(prov.fetched_at) }}</span>{% endif -%}
 {%- endmacro %}
 
-{# Initial avatar: round for people, rounded square for companies #}
-{% macro avatar(name, shape="co", size="") -%}
-<span class="av {{ shape }} tone-{{ tone(name) }} {{ size }}" aria-hidden="true">{{ initials(name) }}</span>
+{# Initial avatar: round for people, rounded square for companies. logo: co_logo(company id) #}
+{% macro avatar(name, shape="co", size="", logo=none) -%}
+<span class="av {{ shape }} tone-{{ tone(name) }} {{ size }}" aria-hidden="true">{{ initials(name) }}{% if logo %}<img src="{{ logo }}" alt="" decoding="async" onerror="this.remove()">{% endif %}</span>
 {%- endmacro %}
 
 {% macro soon_badge(text="Soon") -%}<span class="badge soon-badge">{{ text }}</span>{%- endmacro %}
